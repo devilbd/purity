@@ -197,4 +197,32 @@ describe('IntroComponent & Intro Sample Snippets', () => {
         expect(element.textContent).toContain('<slider-component>');
         expect(element.textContent).toContain('33. 🎚️ Slider & Progressbar Component');
     });
+
+    it('should retrieve grid-layout sample snippet and render Section 34 in intro template', () => {
+        const snippet = getIntroSampleSnippet('grid-layout');
+        expect(snippet).toBeDefined();
+        expect(snippet?.id).toBe('grid-layout');
+        expect(snippet?.title).toContain('Grid Layout');
+        expect(snippet?.ts).toContain('GridLayoutComponent');
+        expect(snippet?.html).toContain('<grid-layout');
+        expect(snippet?.scss).toBeDefined();
+        expect(snippet?.spec).toBeDefined();
+        expect(INTRO_SAMPLE_SNIPPETS['grid-layout']).toBeDefined();
+
+        const mockPlayground = document.createElement('playground-view') as any;
+        mockPlayground.loadSnippet = vi.fn();
+        document.body.appendChild(mockPlayground);
+
+        try {
+            introComponent.onLoadSample('grid-layout');
+            expect(mockPlayground.loadSnippet).toHaveBeenCalledWith(
+                expect.objectContaining({ id: 'grid-layout' }),
+            );
+        } finally {
+            document.body.removeChild(mockPlayground);
+        }
+
+        expect(element.textContent).toContain('<grid-layout>');
+        expect(element.textContent).toContain('34.');
+    });
 });

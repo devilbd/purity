@@ -68,6 +68,33 @@ export {
     SliderComponent,
 } from './app/shared/components/slider/slider.component';
 
+export {
+    GridLayoutComponent,
+    GridLayoutHubService,
+} from './app/shared/components/grid-layout/grid-layout.component';
+
+export type {
+    GridItemType,
+    GridHeaderPosition,
+    GridPopoutMode,
+    GridResponsiveMode,
+    GridDropZone,
+    GridLayoutSettings,
+    GridLayoutDimensions,
+    GridLayoutLabels,
+    GridItemConfig,
+    GridLayoutConfig,
+    GridLayoutNode,
+    GridRect,
+    GridSplitterRect,
+    GridLayoutGeometry,
+    GridDropTarget,
+    GridComponentContainer,
+    GridComponentFactory,
+    GridFloatingPopout,
+    GridHubEvent,
+} from './app/shared/components/grid-layout/grid-layout.types';
+
 export type {
     SliderOrientation,
     SliderDirection,

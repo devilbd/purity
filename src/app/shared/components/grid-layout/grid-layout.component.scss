@@ -1,0 +1,891 @@
+@use '@styles' as *;
+
+/* ==========================================================================
+   Purity Design System - Adwaita Glassmorphic Multi-Panel Grid Layout
+   Two-layer structural layout + Adwaita surfaces & KDE Plasma Breeze cursors
+   ========================================================================== */
+
+:host,
+grid-layout {
+    --gl-border-width: 6px;
+    --gl-grab-width: 14px;
+    --gl-header-height: 34px;
+
+    display: block;
+    position: relative;
+    width: 100%;
+    height: 100%;
+    min-height: 360px;
+    box-sizing: border-box;
+    font-family: var(--font-main);
+    color: var(--text-main);
+    -webkit-tap-highlight-color: transparent;
+
+    &.gl-dragging {
+        user-select: none;
+        -webkit-user-select: none;
+        cursor: var(--cursor-grabbing);
+
+        .gl-header,
+        .gl-tab,
+        .gl-floating-header {
+            cursor: var(--cursor-grabbing) !important;
+        }
+    }
+
+    &.gl-resizing {
+        user-select: none;
+        -webkit-user-select: none;
+
+        .gl-stack,
+        .gl-splitter {
+            transition: none !important;
+        }
+    }
+
+    &.gl-no-headers {
+        .gl-header {
+            display: none !important;
+        }
+    }
+
+    &.gl-has-maximized {
+        .gl-splitter {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .gl-stack:not(.gl-maximised) {
+            opacity: 0.12;
+            pointer-events: none;
+        }
+    }
+
+    &.gl-resizable-container {
+        min-width: 280px;
+        min-height: 240px;
+    }
+}
+
+/* ==========================================================================
+   Stage & Tree Host
+   ========================================================================== */
+
+.gl-stage {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    min-height: inherit;
+    overflow: hidden;
+    box-sizing: border-box;
+    background: var(--gl-bg);
+    -webkit-backdrop-filter: var(--blur-effect);
+    backdrop-filter: var(--blur-effect);
+    border: 1px solid var(--gnome-border);
+    border-radius: var(--radius-card, 12px);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.gl-declarative-slot,
+.gl-declarative-slot[hidden] {
+    display: none !important;
+}
+
+.gl-tree-host {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    box-sizing: border-box;
+}
+
+/* ==========================================================================
+   Stack Containers & Header Placements
+   ========================================================================== */
+
+.gl-stack {
+    position: absolute;
+    left: var(--gl-x, 0px);
+    top: var(--gl-y, 0px);
+    width: var(--gl-w, 100%);
+    height: var(--gl-h, 100%);
+    display: flex;
+    flex-direction: column;
+    background: var(--gl-surface);
+    border: 1px solid var(--gnome-border-subtle);
+    border-radius: var(--radius-control, 8px);
+    overflow: hidden;
+    box-sizing: border-box;
+    transition:
+        border-color var(--transition-fast) var(--ease-gnome),
+        box-shadow var(--transition-fast) var(--ease-gnome),
+        opacity var(--transition-fast) var(--ease-gnome);
+
+    &.gl-header-top {
+        flex-direction: column;
+    }
+
+    &.gl-header-bottom {
+        flex-direction: column-reverse;
+
+        .gl-header {
+            border-bottom: none;
+            border-top: 1px solid var(--gnome-border-subtle);
+        }
+
+        .gl-tab.is-active::after {
+            bottom: auto;
+            top: -1px;
+        }
+    }
+
+    &.gl-header-left,
+    &.gl-header-right {
+        .gl-header {
+            flex-direction: column;
+            width: var(--gl-header-height, 34px);
+            min-width: var(--gl-header-height, 34px);
+            height: 100%;
+            min-height: 0;
+            padding: 6px 3px;
+            border-bottom: none;
+        }
+
+        .gl-tabs {
+            flex-direction: column;
+            width: 100%;
+            height: auto;
+            overflow-x: hidden;
+            overflow-y: auto;
+        }
+
+        .gl-tab {
+            writing-mode: vertical-rl;
+            text-orientation: mixed;
+            width: 100%;
+            height: auto;
+            min-width: 0;
+            min-height: 54px;
+            max-width: none;
+            max-height: 160px;
+            padding: 8px 4px;
+            justify-content: flex-start;
+
+            &.is-active::after {
+                left: auto;
+                right: -1px;
+                top: 6px;
+                bottom: 6px;
+                width: 2px;
+                height: auto;
+            }
+        }
+
+        .gl-tab-placeholder {
+            width: calc(var(--gl-header-height, 34px) - 10px);
+            height: 4px;
+        }
+
+        .gl-controls {
+            flex-direction: column;
+            padding-left: 0;
+            padding-top: 4px;
+        }
+    }
+
+    &.gl-header-left {
+        flex-direction: row;
+
+        .gl-header {
+            border-right: 1px solid var(--gnome-border-subtle);
+        }
+    }
+
+    &.gl-header-right {
+        flex-direction: row-reverse;
+
+        .gl-header {
+            border-left: 1px solid var(--gnome-border-subtle);
+        }
+
+        .gl-tab.is-active::after {
+            right: auto;
+            left: -1px;
+        }
+    }
+
+    &.gl-no-header {
+        .gl-header {
+            display: none;
+        }
+    }
+
+    &.gl-selected {
+        border-color: var(--accent);
+        box-shadow: 0 0 0 2px var(--gl-selected-ring);
+        z-index: 5;
+    }
+
+    &.gl-maximised {
+        position: absolute;
+        left: 4px !important;
+        top: 4px !important;
+        width: calc(100% - 8px) !important;
+        height: calc(100% - 8px) !important;
+        z-index: 45;
+        border-color: var(--gnome-border);
+        box-shadow: var(--shadow-deep);
+        opacity: 1 !important;
+        pointer-events: auto !important;
+    }
+}
+
+/* ==========================================================================
+   Stack Header, Tabs & Controls
+   ========================================================================== */
+
+.gl-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+    height: var(--gl-header-height, 34px);
+    min-height: var(--gl-header-height, 34px);
+    padding: 0 6px 0 4px;
+    background: var(--gl-header-bg);
+    border-bottom: 1px solid var(--gnome-border-subtle);
+    box-sizing: border-box;
+    flex-shrink: 0;
+    user-select: none;
+    -webkit-user-select: none;
+    cursor: var(--cursor-grab);
+}
+
+.gl-tabs {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    padding-right: 4px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+        display: none;
+    }
+}
+
+.gl-tab {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: calc(var(--gl-header-height, 34px) - 8px);
+    padding: 0 9px;
+    border-radius: 6px;
+    background: var(--gl-tab-bg);
+    border: 1px solid transparent;
+    color: var(--text-secondary);
+    font-size: var(--font-size-xs, 12px);
+    font-weight: 500;
+    line-height: 1;
+    white-space: nowrap;
+    max-width: 175px;
+    min-width: 48px;
+    flex-shrink: 0;
+    box-sizing: border-box;
+    cursor: var(--cursor-pointer);
+    touch-action: none;
+    transition:
+        background-color var(--transition-fast) var(--ease-gnome),
+        color var(--transition-fast) var(--ease-gnome),
+        border-color var(--transition-fast) var(--ease-gnome),
+        opacity var(--transition-fast) var(--ease-gnome);
+
+    &:hover {
+        background: var(--gl-tab-hover-bg);
+        color: var(--text-main);
+    }
+
+    &.is-active {
+        background: var(--gl-tab-active-bg);
+        color: var(--text-main);
+        font-weight: 600;
+        border-color: var(--accent-shadow);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+
+        &::after {
+            content: '';
+            position: absolute;
+            left: 8px;
+            right: 8px;
+            bottom: -1px;
+            height: 2px;
+            border-radius: var(--radius-pill);
+            background: var(--accent);
+        }
+    }
+
+    &.is-closable {
+        padding-right: 6px;
+    }
+
+    &.is-dragging-source {
+        opacity: 0.35;
+        cursor: var(--cursor-grabbing);
+    }
+}
+
+.gl-tab-title {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    flex: 1;
+    min-width: 0;
+    pointer-events: none;
+}
+
+.gl-tab-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 16px;
+    height: 16px;
+    padding: 0;
+    border: none;
+    border-radius: 4px;
+    background: transparent;
+    color: var(--text-secondary);
+    font-size: 12px;
+    line-height: 1;
+    flex-shrink: 0;
+    cursor: var(--cursor-pointer);
+    transition:
+        background-color var(--transition-fast) var(--ease-gnome),
+        color var(--transition-fast) var(--ease-gnome);
+
+    &:hover {
+        background: var(--gnome-error-bg);
+        color: var(--gnome-error);
+    }
+}
+
+.gl-tab-placeholder {
+    display: inline-flex;
+    align-items: center;
+    flex-shrink: 0;
+    width: 4px;
+    height: calc(var(--gl-header-height, 34px) - 10px);
+    border-radius: var(--radius-pill);
+    background: var(--accent);
+    box-shadow: 0 0 8px var(--accent-shadow);
+    pointer-events: none;
+}
+
+.gl-controls {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    flex-shrink: 0;
+    padding-left: 4px;
+}
+
+.gl-ctrl-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    min-width: 24px;
+    height: 24px;
+    padding: 0 5px;
+    border-radius: 6px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--text-secondary);
+    font-family: var(--font-main);
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1;
+    cursor: var(--cursor-pointer);
+    transition:
+        background-color var(--transition-fast) var(--ease-gnome),
+        color var(--transition-fast) var(--ease-gnome),
+        border-color var(--transition-fast) var(--ease-gnome);
+
+    &:hover {
+        background: var(--gnome-hover);
+        color: var(--text-main);
+        border-color: var(--gnome-border-subtle);
+    }
+
+    &.gl-ctrl-close:hover {
+        background: var(--gnome-error-bg);
+        color: var(--gnome-error);
+        border-color: rgba(237, 51, 59, 0.35);
+    }
+
+    &.gl-ctrl-maximise.is-maximised {
+        background: var(--accent-subtle);
+        color: var(--accent);
+        border-color: var(--accent-shadow);
+    }
+
+    &.gl-ctrl-overflow {
+        display: none;
+
+        &.has-overflow {
+            display: inline-flex;
+        }
+    }
+}
+
+.gl-overflow-count {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--accent);
+}
+
+/* ==========================================================================
+   Panel Items Container
+   ========================================================================== */
+
+.gl-items {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+    box-sizing: border-box;
+}
+
+.gl-item-container {
+    position: absolute;
+    inset: 0;
+    overflow: auto;
+    box-sizing: border-box;
+
+    @include custom-scrollbar(6px);
+
+    &.is-active {
+        display: block;
+    }
+
+    &.is-hidden {
+        display: none !important;
+    }
+}
+
+/* ==========================================================================
+   Interactive Splitters (Wide Hit-Area Grab Tracks + Breeze Resize Cursors)
+   ========================================================================== */
+
+.gl-splitter {
+    position: absolute;
+    left: var(--gl-x, 0px);
+    top: var(--gl-y, 0px);
+    width: var(--gl-w, var(--gl-border-width));
+    height: var(--gl-h, 100%);
+    background: var(--gl-splitter-bg);
+    z-index: 10;
+    box-sizing: border-box;
+    touch-action: none;
+    transition: background-color var(--transition-fast) var(--ease-gnome);
+
+    &::after {
+        content: '';
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        transform: translate(-50%, -50%);
+        border-radius: var(--radius-pill);
+        background: var(--gnome-border);
+        opacity: 0.7;
+        pointer-events: none;
+        transition:
+            background-color var(--transition-fast) var(--ease-gnome),
+            opacity var(--transition-fast) var(--ease-gnome);
+    }
+
+    &:hover,
+    &.is-dragging {
+        background: var(--gl-splitter-hover-bg);
+        z-index: 18;
+
+        &::after {
+            background: var(--text-main);
+            opacity: 1;
+        }
+    }
+
+    &.gl-splitter-horizontal {
+        cursor: var(--cursor-col-resize);
+
+        &::after {
+            width: 2px;
+            height: 26px;
+        }
+
+        .gl-splitter-grab {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            left: 50%;
+            width: var(--gl-grab-width, 14px);
+            transform: translateX(-50%);
+            cursor: var(--cursor-col-resize);
+            touch-action: none;
+        }
+    }
+
+    &.gl-splitter-vertical {
+        cursor: var(--cursor-row-resize);
+
+        &::after {
+            width: 26px;
+            height: 2px;
+        }
+
+        .gl-splitter-grab {
+            position: absolute;
+            left: 0;
+            right: 0;
+            top: 50%;
+            height: var(--gl-grab-width, 14px);
+            transform: translateY(-50%);
+            cursor: var(--cursor-row-resize);
+            touch-action: none;
+        }
+    }
+}
+
+/* ==========================================================================
+   Dock Drop Indicator Preview
+   ========================================================================== */
+
+.gl-drop-indicator {
+    position: absolute;
+    left: var(--gl-drop-x, 0px);
+    top: var(--gl-drop-y, 0px);
+    width: var(--gl-drop-w, 0px);
+    height: var(--gl-drop-h, 0px);
+    padding: 4px;
+    box-sizing: border-box;
+    pointer-events: none;
+    z-index: 60;
+    opacity: 0;
+    visibility: hidden;
+    transform: scale(0.97);
+    transition:
+        opacity 0.14s var(--ease-gnome),
+        transform 0.14s var(--ease-gnome),
+        left 0.12s var(--ease-gnome),
+        top 0.12s var(--ease-gnome),
+        width 0.12s var(--ease-gnome),
+        height 0.12s var(--ease-gnome);
+
+    &.is-visible {
+        opacity: 1;
+        visibility: visible;
+        transform: scale(1);
+    }
+}
+
+.gl-drop-indicator-inner {
+    width: 100%;
+    height: 100%;
+    border-radius: var(--radius-control, 8px);
+    background: var(--gl-drop-bg);
+    border: 2px dashed var(--gl-drop-border);
+    box-shadow:
+        0 0 20px var(--accent-shadow),
+        inset 0 0 12px var(--accent-subtle);
+    -webkit-backdrop-filter: blur(4px);
+    backdrop-filter: blur(4px);
+    box-sizing: border-box;
+}
+
+/* ==========================================================================
+   Floating Drag Proxy
+   ========================================================================== */
+
+.gl-drag-proxy {
+    position: absolute;
+    left: var(--gl-proxy-x, 0px);
+    top: var(--gl-proxy-y, 0px);
+    width: var(--gl-proxy-w, 220px);
+    height: var(--gl-proxy-h, 130px);
+    display: flex;
+    flex-direction: column;
+    border-radius: var(--radius-control, 8px);
+    background: var(--gl-proxy-bg);
+    -webkit-backdrop-filter: var(--blur-heavy);
+    backdrop-filter: var(--blur-heavy);
+    border: 1px solid var(--accent);
+    box-shadow: var(--shadow-popup);
+    overflow: hidden;
+    pointer-events: none;
+    z-index: 80;
+    opacity: 0;
+    visibility: hidden;
+    transform: scale(0.96);
+    transition:
+        opacity 0.12s var(--ease-gnome),
+        transform 0.12s var(--ease-gnome);
+
+    &.is-visible {
+        opacity: 0.94;
+        visibility: visible;
+        transform: scale(1);
+    }
+}
+
+.gl-drag-proxy-header {
+    display: flex;
+    align-items: center;
+    height: 30px;
+    padding: 0 10px;
+    background: var(--gl-header-bg);
+    border-bottom: 1px solid var(--gnome-border-subtle);
+    flex-shrink: 0;
+}
+
+.gl-drag-proxy-title {
+    font-size: var(--font-size-xs);
+    font-weight: 600;
+    color: var(--text-main);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.gl-drag-proxy-body {
+    flex: 1;
+    min-height: 0;
+    padding: 10px;
+    font-size: var(--font-size-xs);
+    color: var(--text-secondary);
+    background: var(--gnome-subtle);
+}
+
+/* ==========================================================================
+   In-App Floating Popout Windows
+   ========================================================================== */
+
+.gl-floating-layer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 55;
+}
+
+.gl-floating-window {
+    position: absolute;
+    pointer-events: auto;
+    display: flex;
+    flex-direction: column;
+    min-width: 260px;
+    min-height: 180px;
+    width: 400px;
+    height: 290px;
+    background: var(--gl-proxy-bg);
+    -webkit-backdrop-filter: var(--blur-heavy);
+    backdrop-filter: var(--blur-heavy);
+    border: 1px solid var(--gnome-border);
+    border-radius: var(--radius-card, 12px);
+    box-shadow: var(--shadow-popup), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    overflow: hidden;
+    box-sizing: border-box;
+}
+
+.gl-floating-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    height: 36px;
+    padding: 0 10px;
+    background: var(--gl-header-bg);
+    border-bottom: 1px solid var(--gnome-border-subtle);
+    cursor: var(--cursor-grab);
+    user-select: none;
+    -webkit-user-select: none;
+    flex-shrink: 0;
+}
+
+.gl-floating-title {
+    font-size: var(--font-size-xs);
+    font-weight: 600;
+    color: var(--text-main);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.gl-floating-controls {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+}
+
+.gl-floating-body {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    position: relative;
+
+    @include custom-scrollbar(6px);
+}
+
+/* ==========================================================================
+   Tab Overflow Dropdown Portal
+   ========================================================================== */
+
+.gl-overflow-portal {
+    position: absolute;
+    left: var(--gl-overflow-x, 8px);
+    top: var(--gl-overflow-y, 38px);
+    z-index: 75;
+    min-width: 180px;
+    max-width: 260px;
+    max-height: 260px;
+    overflow-y: auto;
+    padding: 6px;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    background: var(--dropdown-bg, var(--gl-proxy-bg));
+    -webkit-backdrop-filter: var(--blur-heavy);
+    backdrop-filter: var(--blur-heavy);
+    border: 1px solid var(--dropdown-border, var(--gnome-border));
+    border-radius: var(--radius-card, 12px);
+    box-shadow: var(--dropdown-shadow, var(--shadow-popup));
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transform: translateY(-6px) scale(0.97);
+    transition:
+        opacity var(--transition-fast) var(--ease-gnome),
+        transform var(--transition-fast) var(--ease-gnome),
+        visibility var(--transition-fast);
+
+    @include custom-scrollbar(5px);
+
+    &.is-open {
+        opacity: 1;
+        visibility: visible;
+        pointer-events: auto;
+        transform: translateY(0) scale(1);
+    }
+}
+
+.gl-overflow-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    width: 100%;
+    padding: 7px 10px;
+    border: none;
+    border-radius: var(--radius-control, 8px);
+    background: transparent;
+    color: var(--text-main);
+    font-family: var(--font-main);
+    font-size: var(--font-size-xs);
+    font-weight: 500;
+    text-align: left;
+    cursor: var(--cursor-pointer);
+    transition:
+        background-color var(--transition-fast) var(--ease-gnome),
+        color var(--transition-fast) var(--ease-gnome);
+
+    &:hover {
+        background: var(--gnome-hover);
+    }
+
+    &.is-active {
+        background: var(--accent-subtle);
+        color: var(--accent);
+        font-weight: 600;
+    }
+}
+
+/* ==========================================================================
+   Empty Workspace State
+   ========================================================================== */
+
+.gl-empty-state {
+    position: absolute;
+    inset: 0;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 24px;
+    text-align: center;
+    color: var(--text-secondary);
+    font-size: var(--font-size-sm);
+    pointer-events: none;
+
+    &.is-visible {
+        display: flex;
+    }
+}
+
+/* ==========================================================================
+   Responsive Stacked Mode (Mobile / Narrow Viewports)
+   ========================================================================== */
+
+grid-layout.gl-responsive-stacked {
+    height: auto;
+    min-height: 440px;
+
+    .gl-stage {
+        overflow-y: auto;
+        overflow-x: hidden;
+    }
+
+    .gl-declarative-slot,
+.gl-declarative-slot[hidden] {
+    display: none !important;
+}
+
+.gl-tree-host {
+        position: relative;
+        inset: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        padding: 8px;
+        overflow: visible;
+    }
+
+    .gl-stack {
+        position: relative !important;
+        left: auto !important;
+        top: auto !important;
+        width: 100% !important;
+        height: auto !important;
+        min-height: 240px;
+
+        &.gl-maximised {
+            position: fixed !important;
+            inset: 12px !important;
+            width: auto !important;
+            height: auto !important;
+        }
+    }
+
+    .gl-items {
+        min-height: 190px;
+    }
+
+    .gl-splitter {
+        display: none !important;
+    }
+}

@@ -14,7 +14,8 @@ For complete deep-dive documentation, also see [GEMINI.md](file:///run/media/dev
 - **Transform Pipes**: Reusable data transformers implementing `BasePipe` and decorated with `@Pipe('name')` integrated into Handlebars expressions (`{{ val | pipe: arg1 }}`).
 - **Custom Directives**: Attribute and tag-level reactivity and DOM augmentation with `@Directive` and `BaseDirective` (e.g. `highlight`, `<dropdown>`).
 - **Form Validators**: Decoupled validation classes implementing `BaseValidator` and decorated with `@Validator({ form, fields })`.
-- **Composable Behaviors**: Modular interaction helpers (`drag`, `droppable`) under `@behaviors/*`.
+- **Composable Behaviors**: Modular interaction helpers (`drag`, `droppable`, `resizable`) under `@behaviors/*`, supporting element-based `target` registration, `priority` drop-zone ranking, `onOver` coordinate callbacks, predicate `accepts`, and `detectDropTargets` with `applyTransform: false`.
+- **Multi-Panel Docking Workspace**: `<grid-layout>` (`GridLayoutComponent`) and `@Injectable('GridLayoutHubService')` providing hierarchical split-pane docking (`root`, `row`, `column`, `stack`, `component`), tab reordering, external drag sources (`createDragSource`), floating/window popouts, and lossless config serialization/minification built directly on Purity signals and behaviors.
 - **Routing & SEO**: Signal Router with `<router-layout>`, `routerLink` directive, and automated route SEO metadata synchronization via `SeoService` / `MetaService` (`setTitle`, `setDescription`, `setCanonicalUrl`, `setRobots`, `setOpenGraph`, `setTwitterCard`, `setJsonLd`).
 
 ---
@@ -75,7 +76,7 @@ For complete deep-dive documentation, also see [GEMINI.md](file:///run/media/dev
 
 - **Files**: `kebab-case.role.ts` (e.g., `auth.interceptor.ts`, `date-time-picker.component.ts`, `highlight.directive.ts`, `_variables.scss`).
 - **Classes**: `PascalCase` with role suffix (`AppComponent`, `AuthInterceptor`, `DatePipe`, `UserValidator`).
-- **Custom Elements**: `kebab-case` tag name (`app-component`, `slider-component`, `date-time-picker`, `router-layout`).
+- **Custom Elements**: `kebab-case` tag name (`app-component`, `slider-component`, `grid-layout`, `date-time-picker`, `router-layout`).
 - **Signals / Methods**: `camelCase` (`currentUser`, `onInit()`, `validateAll()`).
 - **CSS Classes**: `kebab-case` (`.button-primary`, `.input-primary`, `.window`, `.is-valid`).
 

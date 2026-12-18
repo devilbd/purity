@@ -35,6 +35,8 @@ import '@components/expander/expander.component';
 import { ExpanderComponent } from '@components/expander/expander.component';
 import '@components/slider/slider.component';
 import { SliderComponent } from '@components/slider/slider.component';
+import '@components/grid-layout/grid-layout.component';
+import { GridLayoutComponent, GridLayoutHubService } from '@components/grid-layout/grid-layout.component';
 
 // Standalone Widgets
 import '@widgets/analogue-clock/analogue-clock.component';
@@ -709,6 +711,8 @@ export class PlaygroundComponent {
             SwitchButtonComponent,
             ExpanderComponent,
             SliderComponent,
+            GridLayoutComponent,
+            GridLayoutHubService,
         };
     }
 

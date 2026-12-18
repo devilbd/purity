@@ -158,10 +158,13 @@ describe('SliderComponent', () => {
         el.remove();
     });
 
-    it('should handle pointer track tap and handle drag with pointer capture without recreating handle DOM nodes', () => {
+    it('should update live values, readout, and tooltips on every pointermove without signal revert loops', () => {
         slider.min.set(0);
         slider.max.set(100);
         slider.step.set(1);
+        slider.showValue.set(true);
+        slider.tooltips.set(true);
+        slider.value.set(10);
 
         const trackEl = element.querySelector('.slider-track') as HTMLElement;
         vi.spyOn(trackEl, 'getBoundingClientRect').mockReturnValue({
@@ -177,33 +180,53 @@ describe('SliderComponent', () => {
         });
 
         const handleBefore = element.querySelector('.slider-handle') as HTMLElement;
+        const readout = element.querySelector('.slider-readout') as HTMLElement;
+        const tooltip = element.querySelector('.slider-tooltip') as HTMLElement;
         const captureSpy = vi.fn();
         handleBefore.setPointerCapture = captureSpy;
 
         const onStart = vi.fn();
         const onSlide = vi.fn();
+        const onUpdate = vi.fn();
         const onChange = vi.fn();
         const onEnd = vi.fn();
         slider.onStart = onStart;
         slider.onSlide = onSlide;
+        slider.onUpdate = onUpdate;
         slider.onChange = onChange;
         slider.onEnd = onEnd;
 
-        dispatchPointer(handleBefore, 'pointerdown', { clientX: 0, pointerId: 7 });
+        dispatchPointer(handleBefore, 'pointerdown', { clientX: 20, pointerId: 7 });
         expect(captureSpy).toHaveBeenCalledWith(7);
         expect(slider.isDragging()).toBe(true);
         expect(element.classList.contains('is-dragging')).toBe(true);
         expect(onStart).toHaveBeenCalledTimes(1);
 
-        // Drag to 120px of 200px = 60%
-        dispatchPointer(handleBefore, 'pointermove', { clientX: 120, pointerId: 7 });
+        // Move across 3 steps (even firing pointermove directly on window outside handle)
+        dispatchPointer(window as unknown as Element, 'pointermove', { clientX: 60, pointerId: 7 });
+        expect(slider.value()).toBe(30);
+        expect(slider.values()).toEqual([30]);
+        expect(readout.textContent).toBe('30');
+        expect(tooltip.textContent).toBe('30');
+        expect(onSlide).toHaveBeenCalledTimes(1);
+
+        dispatchPointer(window as unknown as Element, 'pointermove', { clientX: 120, pointerId: 7 });
         expect(slider.value()).toBe(60);
-        expect(onSlide).toHaveBeenCalled();
+        expect(readout.textContent).toBe('60');
+        expect(tooltip.textContent).toBe('60');
+        expect(onSlide).toHaveBeenCalledTimes(2);
+
+        dispatchPointer(window as unknown as Element, 'pointermove', { clientX: 150, pointerId: 7 });
+        expect(slider.value()).toBe(75);
+        expect(readout.textContent).toBe('75');
+        expect(tooltip.textContent).toBe('75');
+        expect(onSlide).toHaveBeenCalledTimes(3);
+        expect(onUpdate).toHaveBeenCalledTimes(3);
 
         // Confirm handle DOM element was NOT recreated during drag
         expect(element.querySelector('.slider-handle')).toBe(handleBefore);
 
-        dispatchPointer(handleBefore, 'pointerup', { clientX: 120, pointerId: 7 });
+        dispatchPointer(window as unknown as Element, 'pointerup', { clientX: 150, pointerId: 7 });
         expect(slider.isDragging()).toBe(false);
         expect(onChange).toHaveBeenCalledTimes(1);
         expect(onEnd).toHaveBeenCalledTimes(1);
@@ -211,7 +234,8 @@ describe('SliderComponent', () => {
         // Track tap to 25% (50px of 200px)
         dispatchPointer(trackEl, 'pointerdown', { clientX: 50, pointerId: 8 });
         expect(slider.value()).toBe(25);
-        dispatchPointer(trackEl, 'pointerup', { clientX: 50, pointerId: 8 });
+        expect(readout.textContent).toBe('25');
+        dispatchPointer(window as unknown as Element, 'pointerup', { clientX: 50, pointerId: 8 });
     });
 
     it('should support draggable connect bars in range mode', () => {
@@ -395,6 +419,139 @@ describe('SliderComponent', () => {
         dispatchPointer(handle, 'pointermove', { clientY: 50, pointerId: 21 });
         expect(slider.value()).toBe(75);
         dispatchPointer(handle, 'pointerup', { clientY: 50, pointerId: 21 });
+    });
+
+    it('should continuously drag the sliding range gap across multiple pointermove steps on both connect and track', () => {
+        slider.range.set(true);
+        slider.min.set(0);
+        slider.max.set(100);
+        slider.step.set(1);
+        slider.values.set([20, 40]);
+        slider.behaviours.set(['tap', 'drag']);
+        slider.showValue.set(true);
+        slider.tooltips.set(true);
+
+        const trackEl = element.querySelector('.slider-track') as HTMLElement;
+        vi.spyOn(trackEl, 'getBoundingClientRect').mockReturnValue({
+            left: 0,
+            right: 200,
+            top: 0,
+            bottom: 10,
+            width: 200,
+            height: 10,
+            x: 0,
+            y: 0,
+            toJSON: () => ({}),
+        });
+
+        const connectEl = element.querySelectorAll('.slider-connect')[1] as HTMLElement;
+        const readout = element.querySelector('.slider-readout') as HTMLElement;
+        const tooltips = element.querySelectorAll('.slider-tooltip');
+
+        const downConnect = new PointerEvent('pointerdown', {
+            bubbles: true,
+            cancelable: true,
+            clientX: 60,
+        });
+        Object.defineProperty(downConnect, 'pointerId', { value: 31, configurable: true });
+        connectEl.dispatchEvent(downConnect);
+        expect(downConnect.defaultPrevented).toBe(true);
+
+        // Multi-step drag on connect element: +10px (+5%), +20px (+15%), +20px (+25%)
+        const move1 = new PointerEvent('pointermove', { bubbles: true, cancelable: true, clientX: 70 });
+        Object.defineProperty(move1, 'pointerId', { value: 31, configurable: true });
+        window.dispatchEvent(move1);
+        expect(move1.defaultPrevented).toBe(true);
+        expect(slider.values()).toEqual([25, 45]);
+        expect(slider.startValue()).toBe(25);
+        expect(slider.endValue()).toBe(45);
+        expect(readout.textContent).toBe('25 - 45');
+        expect(tooltips[0].textContent).toBe('25');
+        expect(tooltips[1].textContent).toBe('45');
+
+        dispatchPointer(window as unknown as Element, 'pointermove', { clientX: 90, pointerId: 31 });
+        expect(slider.values()).toEqual([35, 55]);
+        expect(readout.textContent).toBe('35 - 55');
+
+        dispatchPointer(window as unknown as Element, 'pointermove', { clientX: 110, pointerId: 31 });
+        expect(slider.values()).toEqual([45, 65]);
+        expect(readout.textContent).toBe('45 - 65');
+        dispatchPointer(window as unknown as Element, 'pointerup', { clientX: 110, pointerId: 31 });
+
+        // Dragging via .slider-track inside the draggable gap [45%..65%] (90px..130px)
+        // must initiate a continuous connect drag rather than jumping a single handle.
+        const downTrackGap = new PointerEvent('pointerdown', {
+            bubbles: true,
+            cancelable: true,
+            clientX: 110,
+        });
+        Object.defineProperty(downTrackGap, 'pointerId', { value: 32, configurable: true });
+        trackEl.dispatchEvent(downTrackGap);
+        expect(downTrackGap.defaultPrevented).toBe(true);
+        expect(slider.values()).toEqual([45, 65]);
+
+        dispatchPointer(window as unknown as Element, 'pointermove', { clientX: 130, pointerId: 32 });
+        expect(slider.values()).toEqual([55, 75]);
+        expect(readout.textContent).toBe('55 - 75');
+
+        dispatchPointer(window as unknown as Element, 'pointermove', { clientX: 150, pointerId: 32 });
+        expect(slider.values()).toEqual([65, 85]);
+        expect(readout.textContent).toBe('65 - 85');
+        dispatchPointer(window as unknown as Element, 'pointerup', { clientX: 150, pointerId: 32 });
+    });
+
+    it('should continuously drag vertical sliders and cancel touchmove only during active drag (not idle or progress)', () => {
+        slider.orientation.set('vertical');
+        slider.min.set(0);
+        slider.max.set(100);
+        slider.step.set(1);
+
+        const trackEl = element.querySelector('.slider-track') as HTMLElement;
+        vi.spyOn(trackEl, 'getBoundingClientRect').mockReturnValue({
+            left: 0,
+            right: 10,
+            top: 0,
+            bottom: 200,
+            width: 10,
+            height: 200,
+            x: 0,
+            y: 0,
+            toJSON: () => ({}),
+        });
+
+        const handle = element.querySelector('.slider-handle') as HTMLElement;
+
+        // Idle touchmove must NOT prevent outer scroll
+        const idleTouch = new Event('touchmove', { bubbles: true, cancelable: true });
+        handle.dispatchEvent(idleTouch);
+        expect(idleTouch.defaultPrevented).toBe(false);
+
+        // Start vertical drag and move across 3 continuous steps
+        dispatchPointer(handle, 'pointerdown', { clientY: 200, pointerId: 41 });
+
+        const activeTouch = new Event('touchmove', { bubbles: true, cancelable: true });
+        handle.dispatchEvent(activeTouch);
+        expect(activeTouch.defaultPrevented).toBe(true);
+
+        dispatchPointer(handle, 'pointermove', { clientY: 160, pointerId: 41 });
+        expect(slider.value()).toBe(20);
+        dispatchPointer(handle, 'pointermove', { clientY: 100, pointerId: 41 });
+        expect(slider.value()).toBe(50);
+        dispatchPointer(handle, 'pointermove', { clientY: 40, pointerId: 41 });
+        expect(slider.value()).toBe(80);
+        dispatchPointer(handle, 'pointerup', { clientY: 40, pointerId: 41 });
+
+        // Progress variant must NOT block touchmove
+        slider.variant.set('progress');
+        const progressTouch = new Event('touchmove', { bubbles: true, cancelable: true });
+        trackEl.dispatchEvent(progressTouch);
+        expect(progressTouch.defaultPrevented).toBe(false);
+
+        // Clean teardown on remove() must leave zero dangling window touchmove blockers
+        element.remove();
+        const postRemoveTouch = new Event('touchmove', { bubbles: true, cancelable: true });
+        window.dispatchEvent(postRemoveTouch);
+        expect(postRemoveTouch.defaultPrevented).toBe(false);
     });
 
     it('should interoperate inside Purity structural for repeater', () => {

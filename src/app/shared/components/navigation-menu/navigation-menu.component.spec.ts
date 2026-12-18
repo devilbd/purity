@@ -170,4 +170,25 @@ describe('NavigationMenuComponent', () => {
 
         demoWindow.remove();
     });
+
+    it('should navigate to grid-layout-sample and auto-expand demo container', () => {
+        const demoWindow = document.createElement('div');
+        demoWindow.id = 'demo-window';
+        demoWindow.className = 'demo-hidden';
+        document.body.appendChild(demoWindow);
+
+        const gridTarget = document.createElement('div');
+        gridTarget.id = 'grid-layout-sample';
+        demoWindow.appendChild(gridTarget);
+
+        navMenu.handleNavigate({
+            name: 'Grid Layout',
+            data: { hash: '#grid-layout-sample' },
+        });
+
+        expect(demoWindow.classList.contains('demo-visible')).toBe(true);
+        expect(demoWindow.classList.contains('demo-hidden')).toBe(false);
+
+        demoWindow.remove();
+    });
 });

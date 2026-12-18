@@ -76,6 +76,7 @@
                     <div class="pkg-tags">
                         <span class="pkg-tag">&lt;switch-button&gt;</span>
                         <span class="pkg-tag">&lt;slider-component&gt;</span>
+                        <span class="pkg-tag">&lt;grid-layout&gt;</span>
                         <span class="pkg-tag">&lt;modal-view&gt;</span>
                         <span class="pkg-tag">&lt;dropdown&gt;</span>
                         <span class="pkg-tag">&lt;date-time-picker&gt;</span>
@@ -1852,6 +1853,69 @@ customResizer.<span class="fn">destroy</span>();</code></pre>
     <span class="fn">boost</span>() {
         <span class="kw">this</span>.volumeSlider?.<span class="fn">stepUp</span>();
         console.<span class="fn">log</span>(<span class="str">'Volume:'</span>, <span class="kw">this</span>.volumeSlider?.value());
+    }
+}</code></pre>
+        </div>
+
+        <!-- 34. Multi-Panel Docking Grid Layout -->
+        <div class="intro-sample-card">
+            <div class="sample-header">
+                <div class="sample-title-box">
+                    <h4>34. 🪟 Multi-Panel Docking Grid Layout (<code>&lt;grid-layout&gt;</code> / <code>GridLayoutComponent</code>)</h4>
+                    <p>Native multi-panel docking workspace and split-pane tab manager built on Purity's reactive tree engine, <code>drag()</code>, <code>droppable()</code>, <code>resizable()</code>, and <code>GridLayoutHubService</code> with live DOM preservation, Adwaita glassmorphism, and KDE Breeze resize cursors:</p>
+                </div>
+                <button
+                    type="button"
+                    class="sample-edit-btn"
+                    title="Load and edit this sample in the interactive playground"
+                    onclick="onLoadSample('grid-layout')"
+                >
+                    🎮 Edit in Playground
+                </button>
+            </div>
+            <pre data-no-bind><code><span class="cmt">&lt;!-- 1. Declarative Panels or Programmatic Workspace --&gt;</span>
+<span class="tag">&lt;grid-layout</span> <span class="attr">id</span>=<span class="str">"workspace-grid"</span> <span class="attr">has-headers</span> <span class="attr">reorder-enabled</span><span class="tag">&gt;</span>
+    <span class="tag">&lt;div</span> <span class="attr">data-grid-panel</span> <span class="attr">data-title</span>=<span class="str">"Explorer"</span> <span class="attr">data-width</span>=<span class="str">"25"</span><span class="tag">&gt;</span>
+        <span class="tag">&lt;p&gt;</span>Project tree &amp; workspace files<span class="tag">&lt;/p&gt;</span>
+    <span class="tag">&lt;/div&gt;</span>
+    <span class="tag">&lt;div</span> <span class="attr">data-grid-panel</span> <span class="attr">data-title</span>=<span class="str">"Controls"</span> <span class="attr">data-width</span>=<span class="str">"50"</span><span class="tag">&gt;</span>
+        <span class="tag">&lt;slider-component</span> <span class="attr">label</span>=<span class="str">"Zoom"</span> <span class="attr">min</span>=<span class="str">"50"</span> <span class="attr">max</span>=<span class="str">"200"</span> <span class="attr">value</span>=<span class="str">"100"</span> <span class="attr">show-value</span><span class="tag">&gt;&lt;/slider-component&gt;</span>
+    <span class="tag">&lt;/div&gt;</span>
+    <span class="tag">&lt;div</span> <span class="attr">data-grid-panel</span> <span class="attr">data-title</span>=<span class="str">"Clock"</span> <span class="attr">data-width</span>=<span class="str">"25"</span><span class="tag">&gt;</span>
+        <span class="tag">&lt;analogue-clock&gt;&lt;/analogue-clock&gt;</span>
+    <span class="tag">&lt;/div&gt;</span>
+<span class="tag">&lt;/grid-layout&gt;</span>
+
+<span class="cmt">// 2. Component Class: Dynamic Config, External Drag Source &amp; Hub Sync</span>
+<span class="kw">import</span> { <span class="fn">Component</span>, <span class="fn">ViewChild</span>, <span class="fn">inject</span> } <span class="kw">from</span> <span class="str">'@purity/core'</span>;
+<span class="kw">import</span> <span class="str">'@components/grid-layout/grid-layout.component'</span>;
+<span class="kw">import</span> { <span class="typ">GridLayoutComponent</span>, <span class="typ">GridLayoutHubService</span> } <span class="kw">from</span> <span class="str">'@components/grid-layout/grid-layout.component'</span>;
+
+<span class="dec">@Component</span>({ selector: <span class="str">'ide-workspace'</span>, templateUrl: <span class="str">'./ide-workspace.html'</span> })
+<span class="kw">export class</span> <span class="typ">IdeWorkspaceComponent</span> {
+    <span class="dec">@ViewChild</span>(<span class="str">'#workspace-grid'</span>)
+    <span class="kw">private</span> grid?: <span class="typ">GridLayoutComponent</span> | <span class="kw">null</span>;
+    <span class="kw">private</span> hub = <span class="fn">inject</span>(<span class="typ">GridLayoutHubService</span>);
+
+    <span class="fn">onInit</span>() {
+        <span class="kw">this</span>.grid?.<span class="fn">registerComponent</span>(<span class="str">'notes'</span>, (container, state) =&gt; {
+            <span class="kw">const</span> area = document.<span class="fn">createElement</span>(<span class="str">'textarea'</span>);
+            area.className = <span class="str">'input-primary'</span>;
+            area.value = <span class="fn">String</span>(state.text ?? <span class="str">''</span>);
+            area.oninput = () =&gt; container.<span class="fn">extendState</span>({ text: area.value });
+            <span class="kw">return</span> area;
+        });
+
+        <span class="kw">this</span>.grid?.<span class="fn">loadLayout</span>({
+            settings: { reorderEnabled: <span class="kw">true</span>, selectionEnabled: <span class="kw">true</span>, showPopoutIcon: <span class="kw">true</span> },
+            content: [{
+                type: <span class="str">'row'</span>,
+                content: [
+                    { type: <span class="str">'component'</span>, componentName: <span class="str">'notes'</span>, title: <span class="str">'Scratchpad'</span>, width: <span class="num">40</span> },
+                    { type: <span class="str">'component'</span>, componentTag: <span class="str">'analogue-clock'</span>, title: <span class="str">'World Clock'</span>, width: <span class="num">60</span> }
+                ]
+            }]
+        });
     }
 }</code></pre>
         </div>

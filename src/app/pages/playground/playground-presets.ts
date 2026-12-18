@@ -2365,4 +2365,203 @@ describe('Slider & Progressbar Spec', () => {
     });
 });`,
     },
+    {
+        id: 'grid-layout',
+        name: '🪟 Grid Layout',
+        description: 'Multi-panel docking workspace with splitters, tabs, drag-and-drop docking, floating popouts, and GridLayoutHubService.',
+        ts: `import { Component, ViewChild, signal } from '@purity/core';
+import '@components/grid-layout/grid-layout.component';
+import { GridLayoutComponent } from '@components/grid-layout/grid-layout.component';
+
+@Component({
+    selector: 'playground-demo',
+    templateUrl: './template.html',
+})
+export class PlaygroundDemoComponent {
+    @ViewChild('#pg-grid')
+    public grid?: GridLayoutComponent | null;
+
+    public panelTotal = signal(0);
+    public statusText = signal('Ready to dock, split, or maximize');
+
+    protected onInit(): void {
+        if (!this.grid) return;
+
+        this.grid.registerComponent('notes', (container, state) => {
+            const area = document.createElement('textarea');
+            area.className = 'gl-pg-notes';
+            area.value = String(state.text ?? 'Type notes here — live DOM survives docking!');
+            area.oninput = () => container.extendState({ text: area.value });
+            return area;
+        });
+
+        this.grid.loadLayout({
+            settings: {
+                hasHeaders: true,
+                reorderEnabled: true,
+                selectionEnabled: true,
+                showPopoutIcon: true,
+                showMaximiseIcon: true,
+            },
+            content: [
+                {
+                    type: 'row',
+                    content: [
+                        { type: 'component', componentName: 'notes', title: 'Notes', width: 45 },
+                        {
+                            type: 'column',
+                            width: 55,
+                            content: [
+                                { type: 'component', componentTag: 'analogue-clock', title: 'Clock', height: 55 },
+                                { type: 'component', componentTag: 'slider-component', title: 'Slider', height: 45 },
+                            ],
+                        },
+                    ],
+                },
+            ],
+        });
+
+        this.panelTotal.set(this.grid.panelCount());
+    }
+
+    public addNewPanel(): void {
+        if (!this.grid) return;
+        this.grid.addItem({
+            type: 'component',
+            componentName: 'notes',
+            title: \`Panel #\${this.grid.panelCount() + 1}\`,
+        });
+        this.panelTotal.set(this.grid.panelCount());
+        this.statusText.set(\`Panels: \${this.panelTotal()}\`);
+    }
+
+    public toggleMax(): void {
+        this.grid?.toggleMaximize();
+        this.statusText.set(this.grid?.isMaximized() ? 'Stack maximized' : 'Workspace restored');
+    }
+}`,
+        html: `<div class="sample-card window">
+    <div class="header-row">
+        <h3>🪟 Grid Layout Docking Workspace</h3>
+        <span class="badge-pill">Panels: {{panelTotal()}}</span>
+    </div>
+
+    <div class="actions-row">
+        <button type="button" class="button-primary" onclick="addNewPanel()">➕ Add Panel</button>
+        <button type="button" class="button-secondary" onclick="toggleMax()">⤢ Toggle Maximize</button>
+    </div>
+
+    <div class="grid-stage">
+        <grid-layout id="pg-grid"></grid-layout>
+    </div>
+
+    <div class="telemetry-bar">{{statusText()}}</div>
+</div>`,
+        scss: `@use '@styles' as *;
+
+.sample-card {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 20px;
+    border-radius: var(--radius-window, 16px);
+    background: var(--gnome-surface);
+    backdrop-filter: var(--blur-effect);
+    border: 1px solid var(--gnome-border);
+
+    .header-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        h3 { margin: 0; font-size: 16px; color: var(--text-main); }
+        .badge-pill {
+            font-size: 11px;
+            padding: 2px 10px;
+            border-radius: var(--radius-pill);
+            background: var(--accent-subtle);
+            color: var(--accent);
+            border: 1px solid var(--accent-shadow);
+        }
+    }
+
+    .actions-row {
+        display: flex;
+        gap: 8px;
+    }
+
+    .grid-stage {
+        width: 100%;
+        height: 400px;
+    }
+
+    .gl-pg-notes {
+        width: 100%;
+        height: 100%;
+        min-height: 120px;
+        padding: 10px;
+        border: none;
+        background: transparent;
+        color: var(--text-main);
+        font-family: var(--font-mono);
+        resize: none;
+        box-sizing: border-box;
+    }
+
+    .telemetry-bar {
+        font-size: 12px;
+        color: var(--text-secondary);
+        font-family: var(--font-mono);
+    }
+}`,
+        spec: `import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+
+describe('Grid Layout Playground Spec', () => {
+    let component: PlaygroundDemoComponent;
+    let hostEl: HTMLElement | null = null;
+
+    beforeEach(() => {
+        component = new PlaygroundDemoComponent();
+    });
+
+    afterEach(() => {
+        if (hostEl && hostEl.parentNode) {
+            hostEl.parentNode.removeChild(hostEl);
+            hostEl = null;
+        }
+    });
+
+    it('should initialize status signal', () => {
+        expect(component.statusText()).toContain('Ready');
+    });
+
+    it('should mount <grid-layout> and support loadLayout + addItem + minifyConfig', () => {
+        hostEl = document.createElement('grid-layout');
+        document.body.appendChild(hostEl);
+
+        const grid = hostEl as unknown as GridLayoutComponent;
+        grid.updateSize(800, 400);
+        grid.loadLayout({
+            content: [
+                {
+                    type: 'row',
+                    content: [
+                        { type: 'component', id: 'a', title: 'Panel A', width: 50 },
+                        { type: 'component', id: 'b', title: 'Panel B', width: 50 },
+                    ],
+                },
+            ],
+        });
+
+        expect(grid.stackCount()).toBe(2);
+        expect(grid.panelCount()).toBe(2);
+
+        grid.addItem({ type: 'component', id: 'c', title: 'Panel C' });
+        expect(grid.panelCount()).toBe(3);
+
+        const min = GridLayoutComponent.minifyConfig(grid.toConfig());
+        const restored = GridLayoutComponent.unminifyConfig(min);
+        expect(restored.content.length).toBe(1);
+    });
+});`,
+    },
 ];

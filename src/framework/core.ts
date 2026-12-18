@@ -69,7 +69,9 @@ export const signal = <T>(initialValue: T): Signal<T> => {
         value = nextValue;
 
         const start = typeof performance !== 'undefined' ? performance.now() : 0;
-        subscriptions.forEach((sub) => sub());
+        untrack(() => {
+            subscriptions.forEach((sub) => sub());
+        });
 
         if (typeof performance !== 'undefined') {
             const rawElapsed = performance.now() - start;
@@ -233,7 +235,10 @@ export const computed = <T>(fn: () => T, description?: string): ReadonlySignal<T
     const internalSignal = signal<T>(undefined as unknown as T);
 
     const compEffect = effect(() => {
-        internalSignal.set(fn());
+        const nextValue = fn();
+        untrack(() => {
+            internalSignal.set(nextValue);
+        });
     }, description || 'Computed Signal Calculation');
 
     const computedGetter = (() => internalSignal()) as ReadonlySignal<T>;

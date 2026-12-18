@@ -94,6 +94,20 @@
     --slider-pip-color: rgba(0, 0, 0, 0.36);
     --slider-tooltip-bg: rgba(255, 255, 255, 0.96);
 
+    /* Grid Layout Specific Tokens */
+    --gl-bg: rgba(235, 234, 238, 0.78);
+    --gl-surface: rgba(255, 255, 255, 0.88);
+    --gl-header-bg: rgba(244, 243, 246, 0.92);
+    --gl-tab-bg: rgba(0, 0, 0, 0.03);
+    --gl-tab-hover-bg: rgba(0, 0, 0, 0.07);
+    --gl-tab-active-bg: rgba(28, 113, 216, 0.12);
+    --gl-splitter-bg: rgba(0, 0, 0, 0.08);
+    --gl-splitter-hover-bg: rgba(28, 113, 216, 0.55);
+    --gl-drop-bg: rgba(28, 113, 216, 0.18);
+    --gl-drop-border: #1c71d8;
+    --gl-proxy-bg: rgba(255, 255, 255, 0.94);
+    --gl-selected-ring: rgba(28, 113, 216, 0.65);
+
     /* Code & Syntax Highlighting Tokens */
     --code-bg: #f6f8fa;
     --code-border: rgba(0, 0, 0, 0.12);

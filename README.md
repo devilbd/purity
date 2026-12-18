@@ -30,7 +30,7 @@
 - ⚡ **Transform Pipes**: Reusable formatting classes with `@Pipe` and `BasePipe`, supporting static arguments and dynamic reactive signal parameters in templates (`{{ val | myPipe: isDynamicSignal() }}`).
 - 📋 **Decoupled Form Validation Engine**: Validation rules decoupled with `@Validator` and `BaseValidator`, managing CSS states and submit buttons.
 - 🏷️ **Reactive Custom Directives**: Attribute-level reactivity and DOM mutation monitoring via `@Directive` and `BaseDirective`.
-- 🎯 **Composable Behaviors**: Pointer-based `drag` and `droppable` interactions with GPU acceleration (`translate3d`), boundary constraints, and center snap.
+- 🎯 **Composable Behaviors**: Pointer-based `drag`, `droppable`, and `resizable` interactions with GPU acceleration (`translate3d`), boundary constraints, priority-ranked drop zones with `onOver` coordinates, `detectDropTargets`, and center snap.
 - 🧩 **Native Web Components**: Standard classes decorated with `@Component` transformed into Custom Elements with automatic template inlining and lifecycle management.
 - 🔍 **Child View Queries (`@ViewChild`)**: Automatic child element and component querying by CSS selector or inferred property name with fallback resolution for teleported/body-prepended elements. Replaces and strictly prohibits manual DOM query selectors (`querySelector`, `querySelectorAll`, `getElementById`).
 - 📡 **Reactive Component Communication**: Pure signal-based inter-component communication prohibiting manual `addEventListener`, `removeEventListener`, `dispatchEvent`, or `CustomEvent`. Nested components communicate via synchronous **signals and effects** (`signal()`, `computed()`, `effect()`), while non-nested or distant components communicate via shared **`@Injectable` services**.
@@ -43,6 +43,7 @@
 - 💬 **Popover & Anchored Tooltips (`<popover>`)**: Anchored popover system with position attributes (`top`, `bottom`, `left`, `right`), smart viewport boundary collision detection with auto-flipping and coordinate clamping, directional specular arrows, hover `mouseenter`/`mouseleave` interaction with smooth debounced transition, programmatic `@ViewChild()` controls (`open()`, `close()`, `toggle()`), `<slot>` content projection, and translucent glassmorphism.
 - 🎛️ **Switch Button (`<switch-button>`)**: Native Custom Element toggle switch styled strictly to Adwaita specifications, featuring fine-grained synchronous reactivity (`isOn` / `checked`), slotted label projection, programmatic control methods (`switchOn()`, `switchOff()`, `toggle()`), full keyboard accessibility (`Enter`, `Space`), and KDE Breeze pointer cursors.
 - 🎚️ **Slider & Progressbar (`<slider-component>`)**: Custom native Web Component built on fine-grained signals and pointer capture, supporting single sliders (`steps`, `label`, `value`), two-sided & multi-handle ranges (`margin`, `limit`, `padding`, `softLimits`, `unconstrained`), non-linear `rangeConfig` scales, discrete `options`, draggable connect bars, merged tooltips, clickable scale pips, vertical & RTL modes, and animated progressbars with semantic tones & indeterminate state.
+- 🪟 **Multi-Panel Docking Grid Layout (`<grid-layout>`)**: Native split-pane workspace and tab manager built on Purity's reactive tree engine, `drag()`, `droppable()`, `resizable()`, and `GridLayoutHubService`, featuring interactive splitters, 5-zone + root-edge docking, external `createDragSource()` palettes, live panel DOM preservation, dual `'floating'` / `'window'` popouts, responsive stacking, and lossless config minification.
 - 🔽 **Declarative Custom Dropdowns (`<dropdown>`)**: Native dropdown directive and component engine with inline consumer template projection (`<ul>`, `<li>`), parent component event scoping (`onclick`), fixed dynamic positioning, `document.body` teleportation at `z-index: 10000`, and frosted glassmorphism.
 - 🎯 **Radial Context Menu (`<radial-context-menu>`)**: Glassmorphic circular context menu with dual representation usages (Unicode Emojis or Lucide SVG vector assets), dynamic polygon pie slices, multi-level nested submenus, center button navigation, real-time telemetry state signals, and single-source-of-truth right-click context menu delegation via `setSelector()`.
 - ⏱️ **Analogue Clock Widget (`<analogue-clock>`)**: Standalone 2D Canvas clock widget in GNOME Adwaita Dark and Light themes with Retina/HiDPI subpixel clarity, frosted glass dial, 3D beveled hands, date aperture, continuous 60/120fps smooth sweep vs precision quartz ticking, and multi-timezone support.
@@ -147,14 +148,14 @@ purity/
         │   ├── cursors/         # Scalable vector cursor assets (91 SVGs)
         │   ├── mono/            # Adwaita Mono font
         │   └── radial-context-menu/ # Radial menu icon SVGs
-        ├── pages/               # Application pages, views & feature showcases (header, footer, intro, playground, demo, router-sample, analogue-clock-sample, date-time-picker-sample, popover-sample, radial-context-menu-sample, switch-button-sample, slider-sample, http-sample, modal-sample, notification-sample, directive-sample, forms-validation, for-sample, if-sample, virtual-for-sample, pipe-sample)
+        ├── pages/               # Application pages, views & feature showcases (header, footer, intro, playground, demo, router-sample, analogue-clock-sample, date-time-picker-sample, popover-sample, radial-context-menu-sample, switch-button-sample, slider-sample, grid-layout-sample, http-sample, modal-sample, notification-sample, directive-sample, forms-validation, for-sample, if-sample, virtual-for-sample, pipe-sample)
         └── shared/
             ├── behaviors/       # Composable DOM behaviors (draggable, droppable, resizable)
             ├── directives/      # Reusable DOM directives (dropdown, highlight)
             ├── pipes/           # Reusable transform pipes (date, transform-sample, uppercase)
             ├── validators/      # Form & field validation classes (forms-validation)
             ├── widgets/         # Rich standalone widgets (analogue-clock)
-            └── components/      # Reusable UI Web Components (modal, loader, notification, popover, switch-button, slider, date-time-picker, radial-context-menu, navigation-menu)
+            └── components/      # Reusable UI Web Components (modal, loader, notification, popover, switch-button, slider, grid-layout, date-time-picker, radial-context-menu, navigation-menu)
 ```
 
 ---
@@ -531,19 +532,22 @@ Enhance elements without deep inheritance trees. Behaviors attach modular intera
 import { drag } from '@behaviors/draggable/draggable';
 import { droppable } from '@behaviors/droppable/droppable';
 
-// 1. Register droppable drop target
+// 1. Register droppable drop target (supports selector or direct target, priority & predicate accepts)
 const dropCleanup = droppable({
     selector: '#droppable-container',
-    accepts: '#component1',
+    accepts: (el) => el.matches('#component1'),
+    priority: 10,
     hoverClass: 'droppable-hover',
+    onOver: (draggedEl, x, y) => console.log('Hovering at', x, y),
     onDrop: (draggedEl) => draggedEl.remove(),
 });
 
-// 2. Attach pointer drag interaction with boundaries & center snapping
+// 2. Attach pointer drag interaction with boundaries, drop detection & center snapping
 const dragCleanup = drag({
     selector: '#component1',
     constrainTo: 'body',
     snapTo: '#droppable-container',
+    detectDropTargets: true,
     handle: '.drag-handle',
     onDragStart: (el) => el.classList.add('dragging'),
     onDragEnd: (el) => el.classList.remove('dragging'),
@@ -828,7 +832,7 @@ Purity provides native structural loop templates via `for="let item of items"` o
 
 #### 🧩 Custom Component Interoperability in Repeaters
 
-All Purity Web Components (`<expander>`, `<switch-button>`, `<slider-component>`, `<date-time-picker>`, `<analogue-clock>`, `<modal-view>`, `<loader-component>`, `<popover>`) are fully interoperable with repeaters:
+All Purity Web Components (`<expander>`, `<switch-button>`, `<slider-component>`, `<grid-layout>`, `<date-time-picker>`, `<analogue-clock>`, `<modal-view>`, `<loader-component>`, `<popover>`) are fully interoperable with repeaters:
 
 1. **Components Nested Inside Repeater Rows**:
    Child components nested inside a repeater row inherit the repeated item's context via proxy chaining (`createComponentContext`), project `<slot>` content bound to the repeated item (`{{ obj.bio }}`), and synchronize bound attributes safely to component signals:
@@ -1269,6 +1273,71 @@ export class AudioMixerComponent {
 
     setPreset(val: number) {
         this.volumeSlider?.set(val, true);
+    }
+}
+```
+
+---
+
+### 27. 🪟 Multi-Panel Docking Grid Layout (`<grid-layout>`, `GridLayoutComponent`, `GridLayoutHubService`)
+
+Purity includes a native multi-panel docking workspace and split-pane tab manager built exclusively on Purity's reactive tree engine, signals, `drag()`, `droppable()`, and `resizable()` behaviors:
+
+* **Hierarchical Tree & Live DOM Preservation**: Supports `root`, `row`, `column`, `stack`, and `component` nodes with implicit stack wrapping, empty container pruning, and a `panelHosts` registry that re-parents live Web Components (`<analogue-clock>`, `<slider-component>`, editors) across splits, merges, tab reordering, and maximize/restore without remounting.
+* **Drag-and-Drop Docking & External Drag Sources**: Tab and stack-header dragging spawns a glassmorphic `.gl-drag-proxy` and previews `.gl-drop-indicator` across stack headers (tab insertion), 5-zone stack bodies (`center`, `top`, `bottom`, `left`, `right`), and outer workspace root edges (`root-top`, `root-bottom`, `root-left`, `root-right`), plus `createDragSource(el, config)` for external widget palettes.
+* **Interactive Splitters, Headers & Popouts**: Wide-hit-area splitters with KDE Plasma Breeze resize cursors (`--cursor-col-resize`, `--cursor-row-resize`), configurable header placement (`top`, `bottom`, `left`, `right`), tab overflow dropdown portal, selection mode, maximize/restore, and dual `popoutMode` (`'floating'` in-app `drag` + `resizable` window or `'window'` browser popout with `.gl-popin` dock-back).
+* **Serialization, Minification & Reactive Hub**: Full `toConfig()`, `loadLayout()`, `GridLayoutComponent.minifyConfig()` / `unminifyConfig()`, responsive stacking, optional `resizableContainer`, and `GridLayoutHubService` (`@Injectable('GridLayoutHubService')`) for signal-backed cross-panel and cross-grid communication.
+
+#### Basic Usage Example:
+
+```html
+<!-- 1. Declarative Panels or Programmatic Workspace -->
+<grid-layout id="workspace-grid" has-headers reorder-enabled>
+    <div data-grid-panel data-title="Explorer" data-width="25">
+        <p>Project files &amp; tree</p>
+    </div>
+    <div data-grid-panel data-title="Controls" data-width="50">
+        <slider-component label="Zoom" min="50" max="200" value="100" show-value></slider-component>
+    </div>
+    <div data-grid-panel data-title="World Clock" data-width="25">
+        <analogue-clock></analogue-clock>
+    </div>
+</grid-layout>
+```
+
+```typescript
+// 2. Programmatic Config & GridLayoutHubService
+import { Component, ViewChild, inject } from '@purity/core';
+import '@components/grid-layout/grid-layout.component';
+import { GridLayoutComponent, GridLayoutHubService } from '@components/grid-layout/grid-layout.component';
+
+@Component({ selector: 'ide-workspace', templateUrl: './ide-workspace.html' })
+export class IdeWorkspaceComponent {
+    @ViewChild('#workspace-grid')
+    private grid?: GridLayoutComponent | null;
+    private hub = inject(GridLayoutHubService);
+
+    protected onInit() {
+        this.grid?.registerComponent('notes', (container, state) => {
+            const area = document.createElement('textarea');
+            area.className = 'input-primary';
+            area.value = String(state.text ?? '');
+            area.oninput = () => container.extendState({ text: area.value });
+            return area;
+        });
+
+        this.grid?.loadLayout({
+            settings: { reorderEnabled: true, selectionEnabled: true, showPopoutIcon: true },
+            content: [
+                {
+                    type: 'row',
+                    content: [
+                        { type: 'component', componentName: 'notes', title: 'Scratchpad', width: 40 },
+                        { type: 'component', componentTag: 'analogue-clock', title: 'World Clock', width: 60 },
+                    ],
+                },
+            ],
+        });
     }
 }
 ```
