@@ -64,6 +64,29 @@ export {
     NavigationMenuComponent,
 } from './app/shared/components/navigation-menu/navigation-menu.component';
 
+export {
+    SliderComponent,
+} from './app/shared/components/slider/slider.component';
+
+export type {
+    SliderOrientation,
+    SliderDirection,
+    SliderVariant,
+    SliderHandleShape,
+    SliderTone,
+    SliderBehaviourFlag,
+    SliderFormat,
+    SliderRangeStop,
+    SliderRangeConfig,
+    SliderPipsMode,
+    SliderPipsConfig,
+    SliderPipItem,
+    SliderTooltipOption,
+    SliderTooltipCluster,
+    SliderChangePayload,
+    SliderConnectSegment,
+} from './app/shared/components/slider/slider.types';
+
 // Widgets
 export {
     AnalogueClockComponent,

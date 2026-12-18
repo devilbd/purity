@@ -1,0 +1,321 @@
+<div class="slider-sample-root window">
+    <div class="sample-header">
+        <span class="sample-badge">UI Component &amp; Progress Engine</span>
+        <h3>Slider &amp; Progressbar Component (<code>&lt;slider-component&gt;</code>)</h3>
+        <p class="sample-description">
+            100% custom native Web Component powered by Purity synchronous signals, pointer capture, and Adwaita glassmorphic styling.
+            Supports single sliders, two-sided &amp; multi-handle ranges, non-linear scales, merged tooltips, clickable pips, vertical/RTL layouts, and animated progressbars.
+        </p>
+    </div>
+
+    <!-- 1. Single Slider & @ViewChild Controls -->
+    <div class="sample-section">
+        <div class="section-title">
+            <strong>1. Single Slider (<code>label</code>, <code>steps</code>, <code>value</code>) &amp; <code>@ViewChild</code> Controls:</strong>
+        </div>
+
+        <div class="demo-card">
+            <slider-component
+                id="demo-single-slider"
+                label="Master Volume"
+                min="0"
+                max="100"
+                steps="5"
+                value="45"
+                tooltips="active"
+                show-value
+            ></slider-component>
+
+            <div class="button-group">
+                <button type="button" class="button-secondary" onclick="singleStepDown()">
+                    ➖ stepDown()
+                </button>
+                <button type="button" class="button-secondary" onclick="singleStepUp()">
+                    ➕ stepUp()
+                </button>
+                <button type="button" class="button-primary" onclick="singleSetPreset(75)">
+                    🎯 set(75)
+                </button>
+                <button type="button" class="button-secondary" onclick="singleReset()">
+                    ↺ reset()
+                </button>
+            </div>
+
+            <div class="telemetry-bar">
+                <span class="telemetry-label">Single Slider Value:</span>
+                <span class="status-pill">{{singleValueText}}</span>
+                <span class="last-action">{{lastAction()}}</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. Progressbar Variant -->
+    <div class="sample-section">
+        <div class="section-title">
+            <strong>2. Progressbar Variant (Tones, Animated Fill &amp; Indeterminate Mode):</strong>
+        </div>
+
+        <div class="demo-card">
+            <slider-component
+                id="demo-progress-bar"
+                variant="progress"
+                label="Bundle Upload Progress"
+                min="0"
+                max="100"
+                value="64"
+                tone="success"
+                show-value
+            ></slider-component>
+
+            <div class="tone-selector">
+                <button type="button" class="button-secondary" onclick="setProgressTone('accent')">Accent</button>
+                <button type="button" class="button-secondary" onclick="setProgressTone('success')">Success</button>
+                <button type="button" class="button-secondary" onclick="setProgressTone('warn')">Warn</button>
+                <button type="button" class="button-secondary" onclick="setProgressTone('error')">Error</button>
+                <button type="button" class="button-secondary" onclick="setProgressTone('info')">Info</button>
+            </div>
+
+            <div class="button-group">
+                <button type="button" class="button-primary" onclick="toggleProgressSimulation()">
+                    {{isSimulating() ? '⏸ Pause Simulation' : '▶ Simulate Progress'}}
+                </button>
+                <button type="button" class="button-secondary" onclick="advanceProgress(15)">
+                    ⚡ +15%
+                </button>
+                <button type="button" class="button-secondary" onclick="toggleIndeterminate()">
+                    {{isIndeterminate() ? '◉ Determinate' : '♾️ Indeterminate'}}
+                </button>
+            </div>
+
+            <div class="telemetry-bar">
+                <span class="telemetry-label">Progress State:</span>
+                <span class="status-pill">{{progressTone()}} · {{progressPercentText}}</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. Two-Sided Range Slider -->
+    <div class="sample-section">
+        <div class="section-title">
+            <strong>3. Two-Sided Range Slider (Margin, Limit, Draggable Connect &amp; Merged Tooltips):</strong>
+        </div>
+
+        <div class="demo-card">
+            <slider-component
+                id="demo-range-slider"
+                label="Price Filter Range ($)"
+                range
+                min="0"
+                max="1000"
+                steps="25"
+                start-value="250"
+                end-value="650"
+                margin="50"
+                limit="700"
+                behaviours="tap,drag"
+                tooltips="true"
+                merge-tooltips
+                merge-threshold="16"
+                show-value
+            ></slider-component>
+
+            <div class="paired-inputs-row">
+                <label>Start ($):</label>
+                <input
+                    type="number"
+                    class="input-primary"
+                    min="0"
+                    max="1000"
+                    step="25"
+                    value="{{rangeStart}}"
+                    oninput="onRangeStartInput(event)"
+                />
+                <label>End ($):</label>
+                <input
+                    type="number"
+                    class="input-primary"
+                    min="0"
+                    max="1000"
+                    step="25"
+                    value="{{rangeEnd}}"
+                    oninput="onRangeEndInput(event)"
+                />
+                <button type="button" class="button-secondary" onclick="snapRangeClose()">
+                    🧲 Merge Tooltips (450 - 500)
+                </button>
+            </div>
+
+            <div class="telemetry-bar">
+                <span class="telemetry-label">Selected Range:</span>
+                <span class="status-pill">${{rangeStart}} — ${{rangeEnd}}</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- 4. Non-Linear Scales, Discrete Options & Clickable Pips -->
+    <div class="sample-section">
+        <div class="section-title">
+            <strong>4. Non-Linear Price Scale &amp; Discrete Options with Clickable Pips:</strong>
+        </div>
+
+        <div class="slider-demo-grid">
+            <div class="slider-control-card">
+                <slider-component
+                    id="demo-nonlinear-slider"
+                    label="Non-Linear Budget Scale"
+                    tooltips="active"
+                    clickable-pips
+                    show-value
+                ></slider-component>
+                <div class="telemetry-bar">
+                    <span class="telemetry-label">Formatted Budget:</span>
+                    <span class="status-pill">{{nonlinearText}}</span>
+                </div>
+            </div>
+
+            <div class="slider-control-card">
+                <slider-component
+                    id="demo-options-slider"
+                    label="Memory Tier (Discrete Options)"
+                    tooltips="true"
+                    clickable-pips
+                    show-value
+                ></slider-component>
+                <div class="telemetry-bar">
+                    <span class="telemetry-label">Tier Selection:</span>
+                    <span class="status-pill">{{optionTierText}}</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 5. Multi-Handle Colored Segments & Vertical RGB Mixer -->
+    <div class="sample-section">
+        <div class="section-title">
+            <strong>5. Multi-Handle Colored Segments &amp; Vertical RGB Color Mixer:</strong>
+        </div>
+
+        <div class="demo-card">
+            <slider-component
+                id="demo-multi-slider"
+                label="4-Handle Allocation Split"
+                min="0"
+                max="100"
+                steps="2"
+                values="15,40,68,88"
+                tooltips="active"
+                show-value
+            ></slider-component>
+
+            <div class="slider-vertical-group">
+                <slider-component
+                    id="demo-rgb-r"
+                    label="Red"
+                    orientation="vertical"
+                    min="0"
+                    max="255"
+                    steps="1"
+                    value="53"
+                    tone="error"
+                    tooltips="active"
+                    show-value
+                ></slider-component>
+                <slider-component
+                    id="demo-rgb-g"
+                    label="Green"
+                    orientation="vertical"
+                    min="0"
+                    max="255"
+                    steps="1"
+                    value="132"
+                    tone="success"
+                    tooltips="active"
+                    show-value
+                ></slider-component>
+                <slider-component
+                    id="demo-rgb-b"
+                    label="Blue"
+                    orientation="vertical"
+                    min="0"
+                    max="255"
+                    steps="1"
+                    value="228"
+                    tone="info"
+                    tooltips="active"
+                    show-value
+                ></slider-component>
+            </div>
+
+            <div class="rgb-preview-card">
+                <div class="rgb-swatch"></div>
+                <div class="rgb-readout">
+                    <strong>Live Adwaita Color Swatch</strong>
+                    <span>{{rgbCss}}</span>
+                    <span>{{rgbHex}}</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 6. Soft Limits, Connect-From-Center, RTL & Disabled States -->
+    <div class="sample-section">
+        <div class="section-title">
+            <strong>6. Soft Limits, Connect-From-Center Balance, RTL &amp; Per-Handle Disable:</strong>
+        </div>
+
+        <div class="slider-demo-grid">
+            <div class="slider-control-card">
+                <slider-component
+                    id="demo-soft-slider"
+                    label="Soft Limits [15..85] (Release Bounce-Back)"
+                    min="0"
+                    max="100"
+                    value="50"
+                    soft-limits="15,85"
+                    tooltips="true"
+                    show-value
+                ></slider-component>
+            </div>
+
+            <div class="slider-control-card">
+                <slider-component
+                    id="demo-balance-slider"
+                    label="Stereo Balance (Connect-From-Center)"
+                    min="-50"
+                    max="50"
+                    steps="5"
+                    value="15"
+                    connect-from-center
+                    handle-shape="pill"
+                    tooltips="active"
+                    show-value
+                ></slider-component>
+            </div>
+
+            <div class="slider-control-card">
+                <slider-component
+                    id="demo-rtl-slider"
+                    label="RTL &amp; Per-Handle Lock"
+                    range
+                    min="0"
+                    max="100"
+                    start-value="25"
+                    end-value="75"
+                    direction="rtl"
+                    handle-shape="square"
+                    tooltips="active"
+                    show-value
+                ></slider-component>
+
+                <div class="button-group">
+                    <button type="button" class="button-secondary" onclick="toggleRtlDirection()">
+                        🔄 Direction: {{rtlDirection()}}
+                    </button>
+                    <button type="button" class="button-secondary" onclick="toggleLockFirstHandle()">
+                        {{firstHandleLocked() ? '🔓 Unlock Handle 0' : '🔒 Lock Handle 0'}}
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

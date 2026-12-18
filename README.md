@@ -42,6 +42,7 @@
 - 📅 **Date & Time Picker System (`<date-time-picker>`)**: Modern reactive calendar & 24h scrollable time picker in Adwaita aesthetic, featuring smart viewport auto-placement, body teleportation at `z-index: 9999`, year submenu, date restrictions, glassmorphic blur, and `@Pipe('date')` integration.
 - 💬 **Popover & Anchored Tooltips (`<popover>`)**: Anchored popover system with position attributes (`top`, `bottom`, `left`, `right`), smart viewport boundary collision detection with auto-flipping and coordinate clamping, directional specular arrows, hover `mouseenter`/`mouseleave` interaction with smooth debounced transition, programmatic `@ViewChild()` controls (`open()`, `close()`, `toggle()`), `<slot>` content projection, and translucent glassmorphism.
 - 🎛️ **Switch Button (`<switch-button>`)**: Native Custom Element toggle switch styled strictly to Adwaita specifications, featuring fine-grained synchronous reactivity (`isOn` / `checked`), slotted label projection, programmatic control methods (`switchOn()`, `switchOff()`, `toggle()`), full keyboard accessibility (`Enter`, `Space`), and KDE Breeze pointer cursors.
+- 🎚️ **Slider & Progressbar (`<slider-component>`)**: Custom native Web Component built on fine-grained signals and pointer capture, supporting single sliders (`steps`, `label`, `value`), two-sided & multi-handle ranges (`margin`, `limit`, `padding`, `softLimits`, `unconstrained`), non-linear `rangeConfig` scales, discrete `options`, draggable connect bars, merged tooltips, clickable scale pips, vertical & RTL modes, and animated progressbars with semantic tones & indeterminate state.
 - 🔽 **Declarative Custom Dropdowns (`<dropdown>`)**: Native dropdown directive and component engine with inline consumer template projection (`<ul>`, `<li>`), parent component event scoping (`onclick`), fixed dynamic positioning, `document.body` teleportation at `z-index: 10000`, and frosted glassmorphism.
 - 🎯 **Radial Context Menu (`<radial-context-menu>`)**: Glassmorphic circular context menu with dual representation usages (Unicode Emojis or Lucide SVG vector assets), dynamic polygon pie slices, multi-level nested submenus, center button navigation, real-time telemetry state signals, and single-source-of-truth right-click context menu delegation via `setSelector()`.
 - ⏱️ **Analogue Clock Widget (`<analogue-clock>`)**: Standalone 2D Canvas clock widget in GNOME Adwaita Dark and Light themes with Retina/HiDPI subpixel clarity, frosted glass dial, 3D beveled hands, date aperture, continuous 60/120fps smooth sweep vs precision quartz ticking, and multi-timezone support.
@@ -146,14 +147,14 @@ purity/
         │   ├── cursors/         # Scalable vector cursor assets (91 SVGs)
         │   ├── mono/            # Adwaita Mono font
         │   └── radial-context-menu/ # Radial menu icon SVGs
-        ├── pages/               # Application pages, views & feature showcases (header, footer, intro, playground, demo, router-sample, analogue-clock-sample, date-time-picker-sample, popover-sample, radial-context-menu-sample, switch-button-sample, http-sample, modal-sample, notification-sample, directive-sample, forms-validation, for-sample, if-sample, virtual-for-sample, pipe-sample)
+        ├── pages/               # Application pages, views & feature showcases (header, footer, intro, playground, demo, router-sample, analogue-clock-sample, date-time-picker-sample, popover-sample, radial-context-menu-sample, switch-button-sample, slider-sample, http-sample, modal-sample, notification-sample, directive-sample, forms-validation, for-sample, if-sample, virtual-for-sample, pipe-sample)
         └── shared/
             ├── behaviors/       # Composable DOM behaviors (draggable, droppable, resizable)
             ├── directives/      # Reusable DOM directives (dropdown, highlight)
             ├── pipes/           # Reusable transform pipes (date, transform-sample, uppercase)
             ├── validators/      # Form & field validation classes (forms-validation)
             ├── widgets/         # Rich standalone widgets (analogue-clock)
-            └── components/      # Reusable UI Web Components (modal, loader, notification, popover, switch-button, date-time-picker, radial-context-menu, navigation-menu)
+            └── components/      # Reusable UI Web Components (modal, loader, notification, popover, switch-button, slider, date-time-picker, radial-context-menu, navigation-menu)
 ```
 
 ---
@@ -827,7 +828,7 @@ Purity provides native structural loop templates via `for="let item of items"` o
 
 #### 🧩 Custom Component Interoperability in Repeaters
 
-All Purity Web Components (`<expander>`, `<switch-button>`, `<date-time-picker>`, `<analogue-clock>`, `<modal-view>`, `<loader-component>`, `<popover>`) are fully interoperable with repeaters:
+All Purity Web Components (`<expander>`, `<switch-button>`, `<slider-component>`, `<date-time-picker>`, `<analogue-clock>`, `<modal-view>`, `<loader-component>`, `<popover>`) are fully interoperable with repeaters:
 
 1. **Components Nested Inside Repeater Rows**:
    Child components nested inside a repeater row inherit the repeated item's context via proxy chaining (`createComponentContext`), project `<slot>` content bound to the repeated item (`{{ obj.bio }}`), and synchronize bound attributes safely to component signals:
@@ -1188,6 +1189,86 @@ export class SettingsViewComponent {
 
     checkState() {
         console.log('Is switch ON:', this.mySwitch?.isOn());
+    }
+}
+```
+
+---
+
+### 26. 🎚️ Slider & Progressbar Component (`<slider-component>`, `SliderComponent`)
+
+Purity includes a custom native Web Component for single sliders, two-sided & multi-handle ranges, and animated progressbars with fine-grained signal synchronization and pointer capture:
+
+* **Single, Range & Multi-Handle Modes**: Supports single values (`label`, `steps`, `value`), two-sided ranges (`range`, `start-value`, `end-value`), and arbitrary multi-handle arrays (`values`), plus `padding`, `margin`, `limit`, `softLimits`, `unconstrained`, and `connectFromCenter`.
+* **Non-Linear Scales, Discrete Options & Pips**: Piecewise `rangeConfig` breakpoints, `snap` mode, arbitrary `options` arrays (e.g. `['128MB', '256MB', '1GB', '8GB', '16GB', '32GB']`), custom `format: { to, from }`, and clickable/vertical scale `pips` (`'range' | 'steps' | 'positions' | 'count' | 'values'`).
+* **Tooltips & Draggable Connects**: Static (`true`) or `'active'` tooltips with automatic cluster merging (`merge-tooltips`, `merge-threshold`, `merge-separator`), plus `'drag'` / `'drag-fixed'` connect segments and custom `connectColors`.
+* **Progressbar Variant**: Read-only display mode (`variant="progress"`) with smooth transitions, optional `indeterminate` animation, semantic tones (`accent`, `success`, `warn`, `error`, `info`), and `role="progressbar"` accessibility.
+* **Adwaita Aesthetics & Layouts**: Horizontal and vertical orientations, LTR and RTL directions, `round` / `pill` / `square` handle shapes, KDE Plasma Breeze cursors (`grab`, `grabbing`, `pointer`, `not-allowed`), and full Dark & Light theme support.
+
+#### Basic Usage Example:
+
+```html
+<!-- 1. Single Slider with label, steps, value & active tooltip -->
+<slider-component
+    id="volume-slider"
+    label="Master Volume"
+    min="0"
+    max="100"
+    steps="5"
+    value="65"
+    tooltips="active"
+    show-value
+></slider-component>
+
+<!-- 2. Two-Sided Range Slider with margin & merged tooltips -->
+<slider-component
+    label="Price Range ($)"
+    range
+    min="0"
+    max="1000"
+    steps="25"
+    start-value="200"
+    end-value="750"
+    margin="50"
+    behaviours="tap,drag"
+    tooltips="true"
+    merge-tooltips
+    show-value
+></slider-component>
+
+<!-- 3. Progressbar Variant -->
+<slider-component
+    variant="progress"
+    label="Uploading Bundle"
+    value="72"
+    tone="success"
+    show-value
+></slider-component>
+```
+
+```typescript
+// 4. Component Class: @ViewChild & Signal Control
+import { Component, ViewChild, effect } from '@purity/core';
+import '@components/slider/slider.component';
+import type { SliderComponent } from '@components/slider/slider.component';
+
+@Component({ selector: 'audio-mixer', templateUrl: './audio-mixer.html' })
+export class AudioMixerComponent {
+    @ViewChild('#volume-slider')
+    private volumeSlider?: SliderComponent | null;
+
+    protected onInit() {
+        effect(() => {
+            console.log('Volume:', this.volumeSlider?.value());
+        });
+    }
+
+    boost() {
+        this.volumeSlider?.stepUp();
+    }
+
+    setPreset(val: number) {
+        this.volumeSlider?.set(val, true);
     }
 }
 ```

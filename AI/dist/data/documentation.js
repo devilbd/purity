@@ -144,7 +144,7 @@ The \`for\` directive allows iterating over arrays and array signals.
 - \`for="let item, index of items"\` (index starts at 0)
 
 ## Custom Component Interoperability
-- Structural repeaters fully interoperate with nested custom Web Components (\`<switch-button>\`, \`<expander>\`, etc.).
+- Structural repeaters fully interoperate with nested custom Web Components (\`<switch-button>\`, \`<slider-component>\`, \`<expander>\`, etc.).
 - Context proxy chaining (\`createComponentContext\`) allows access to row variables (\`item\`, \`index\`, \`$first\`, \`$last\`) inside custom element templates and slots.
 - Safe signal attribute synchronization ensures child signals are updated via \`.set()\` rather than overwritten.
 - Untracked attribute side-effects prevent circular re-render loops.`,

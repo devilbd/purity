@@ -2119,4 +2119,250 @@ describe('Resizable Behavior Spec', () => {
     });
 });`,
     },
+    {
+        id: 'slider',
+        name: '🎚️ Slider & Progressbar',
+        description: 'Custom native Web Component for single sliders, two-sided ranges, merged tooltips, clickable pips, and animated progressbars.',
+        ts: `import { Component, ViewChild, signal } from '@purity/core';
+import { SliderComponent } from '@components/slider/slider.component';
+
+@Component({
+    selector: 'playground-demo',
+    templateUrl: './template.html',
+})
+export class PlaygroundDemoComponent {
+    @ViewChild('#pg-single-slider')
+    public singleSlider?: SliderComponent | null;
+
+    @ViewChild('#pg-range-slider')
+    public rangeSlider?: SliderComponent | null;
+
+    @ViewChild('#pg-progress-bar')
+    public progressBar?: SliderComponent | null;
+
+    public lastAction = signal<string>('Ready');
+
+    public get singleValue(): number {
+        return this.singleSlider?.value() ?? 60;
+    }
+
+    public get rangeReadout(): string {
+        const s = this.rangeSlider?.startValue() ?? 200;
+        const e = this.rangeSlider?.endValue() ?? 750;
+        return \`$\${s} - $\${e}\`;
+    }
+
+    public get progressValue(): number {
+        return this.progressBar?.value() ?? 72;
+    }
+
+    public stepUpSingle(): void {
+        this.singleSlider?.stepUp();
+        this.lastAction.set(\`Volume → \${this.singleValue}%\`);
+    }
+
+    public stepDownSingle(): void {
+        this.singleSlider?.stepDown();
+        this.lastAction.set(\`Volume → \${this.singleValue}%\`);
+    }
+
+    public boostProgress(): void {
+        const next = Math.min(100, this.progressValue + 10);
+        this.progressBar?.set(next);
+        this.lastAction.set(\`Progress → \${next}%\`);
+    }
+
+    public resetDemo(): void {
+        this.singleSlider?.reset();
+        this.rangeSlider?.reset();
+        this.progressBar?.set(72);
+        this.lastAction.set('Reset all sliders');
+    }
+}`,
+        html: `<div class="sample-card window">
+    <div class="header-row">
+        <h3>🎚️ Slider &amp; Progressbar</h3>
+        <span class="badge-pill">Adwaita Controls</span>
+    </div>
+    <p>Single slider with steps, two-sided range with merged tooltips, and semantic progressbar.</p>
+
+    <div class="slider-stack">
+        <slider-component
+            id="pg-single-slider"
+            label="Master Volume"
+            min="0"
+            max="100"
+            steps="5"
+            value="60"
+            tooltips="active"
+            show-value
+        ></slider-component>
+
+        <slider-component
+            id="pg-range-slider"
+            label="Price Range ($)"
+            range
+            min="0"
+            max="1000"
+            steps="25"
+            start-value="200"
+            end-value="750"
+            margin="50"
+            behaviours="tap,drag"
+            tooltips="true"
+            merge-tooltips
+            show-value
+        ></slider-component>
+
+        <slider-component
+            id="pg-progress-bar"
+            variant="progress"
+            label="Bundle Upload"
+            min="0"
+            max="100"
+            value="72"
+            tone="success"
+            show-value
+        ></slider-component>
+    </div>
+
+    <div class="actions-row">
+        <button type="button" class="button-secondary" onclick="stepDownSingle()">➖ Vol -5</button>
+        <button type="button" class="button-primary" onclick="stepUpSingle()">➕ Vol +5</button>
+        <button type="button" class="button-secondary" onclick="boostProgress()">⚡ +10% Progress</button>
+        <button type="button" class="button-secondary" onclick="resetDemo()">↺ Reset</button>
+    </div>
+
+    <div class="telemetry-bar">
+        <span>Vol: <strong>{{singleValue}}%</strong></span>
+        <span>Range: <strong>{{rangeReadout}}</strong></span>
+        <span>Progress: <strong>{{progressValue}}%</strong></span>
+        <span class="action-pill">{{lastAction()}}</span>
+    </div>
+</div>`,
+        scss: `@use '@styles' as *;
+
+.sample-card {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 20px;
+    border-radius: var(--radius-window, 16px);
+    background: var(--gnome-surface);
+    backdrop-filter: var(--blur-effect);
+    border: 1px solid var(--gnome-border);
+
+    .header-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+
+        h3 { margin: 0; font-size: 16px; color: var(--text-main); }
+        .badge-pill {
+            font-size: 11px;
+            padding: 2px 8px;
+            border-radius: var(--radius-pill);
+            background: var(--accent-subtle);
+            color: var(--accent);
+            border: 1px solid var(--accent-shadow);
+        }
+    }
+
+    p { margin: 0; font-size: 13px; color: var(--text-secondary); }
+
+    .slider-stack {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+        padding: 16px;
+        background: var(--gnome-card);
+        border: 1px solid var(--gnome-border-subtle);
+        border-radius: var(--radius-card, 12px);
+    }
+
+    .actions-row {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+
+    .telemetry-bar {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+        flex-wrap: wrap;
+        font-size: 12px;
+        color: var(--text-secondary);
+        font-family: var(--font-mono);
+
+        strong { color: var(--accent); }
+        .action-pill {
+            margin-left: auto;
+            font-style: italic;
+        }
+    }
+}`,
+        spec: `import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+
+describe('Slider & Progressbar Spec', () => {
+    let component: PlaygroundDemoComponent;
+    let hostEl: HTMLElement | null = null;
+
+    beforeEach(() => {
+        component = new PlaygroundDemoComponent();
+    });
+
+    afterEach(() => {
+        if (hostEl && hostEl.parentNode) {
+            hostEl.parentNode.removeChild(hostEl);
+            hostEl = null;
+        }
+    });
+
+    it('should initialize default single, range, and progress values', () => {
+        expect(component.singleValue).toBe(60);
+        expect(component.rangeReadout).toBe('$200 - $750');
+        expect(component.progressValue).toBe(72);
+    });
+
+    it('should mount <slider-component> with label, steps, and value', () => {
+        hostEl = document.createElement('slider-component');
+        hostEl.setAttribute('label', 'Gain');
+        hostEl.setAttribute('steps', '5');
+        hostEl.setAttribute('value', '40');
+        document.body.appendChild(hostEl);
+
+        const slider = hostEl as unknown as SliderComponent;
+        expect(slider.label()).toBe('Gain');
+        expect(slider.steps()).toBe(5);
+        expect(slider.value()).toBe(40);
+
+        slider.stepUp();
+        expect(slider.value()).toBe(45);
+    });
+
+    it('should support two-sided range and progressbar modes', () => {
+        hostEl = document.createElement('slider-component');
+        hostEl.setAttribute('range', '');
+        hostEl.setAttribute('start-value', '20');
+        hostEl.setAttribute('end-value', '80');
+        document.body.appendChild(hostEl);
+
+        const rangeSlider = hostEl as unknown as SliderComponent;
+        expect(rangeSlider.values()).toEqual([20, 80]);
+        expect(rangeSlider.startValue()).toBe(20);
+        expect(rangeSlider.endValue()).toBe(80);
+        hostEl.remove();
+
+        hostEl = document.createElement('slider-component');
+        hostEl.setAttribute('variant', 'progress');
+        hostEl.setAttribute('value', '65');
+        hostEl.setAttribute('tone', 'success');
+        document.body.appendChild(hostEl);
+
+        expect(hostEl.getAttribute('role')).toBe('progressbar');
+        expect(hostEl.classList.contains('tone-success')).toBe(true);
+    });
+});`,
+    },
 ];

@@ -74,6 +74,7 @@ export class NavigationMenuComponent {
                 children: [
                     { name: 'Expander', image: '↕️', data: { hash: '#expander-sample' } },
                     { name: 'Switch Button', image: '🎛️', data: { hash: '#switch-button-sample' } },
+                    { name: 'Slider & Progress', image: '🎚️', data: { hash: '#slider-sample' } },
                     { name: 'Date Time Picker', image: '📅', data: { hash: '#date-time-picker-sample' } },
                     { name: 'Modal Dialog', image: '🪟', data: { hash: '#modal-sample' } },
                     { name: 'Popover Anchoring', image: '💬', data: { hash: '#popover-sample' } },

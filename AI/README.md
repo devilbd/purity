@@ -23,7 +23,7 @@ This server bridges your AI development environments (**Claude Desktop**, **Curs
 | 🗂️ **Tools** | `purity_list_components` | Browse all built-in UI components and widgets categorized by role. |
 | 🔄 **Tools** | `purity_transform_template` | Converts Angular (`*ngFor`, `*ngIf`, `(click)`, `[(ngModel)]`) or Vue (`v-for`, `v-if`, `@click`, `v-model`) to Purity. |
 | 📖 **Resources** | `purity://docs/*` | Live access to Cheatsheet, Architecture Rules, and Adwaita Design Tokens. |
-| 🎨 **Resources** | `purity://catalog/*` | Live catalog of all UI components (`switch-button`, `modal-view`, `expander`, `popover`, etc.). |
+| 🎨 **Resources** | `purity://catalog/*` | Live catalog of all UI components (`switch-button`, `slider-component`, `modal-view`, `expander`, `popover`, etc.). |
 | 📋 **Resources** | `purity://templates/*` | Dynamic starter templates for any Purity construct. |
 | 💬 **Prompts** | `purity-create-component` | Guided workflow to design and implement production-ready Purity Custom Elements. |
 | 💬 **Prompts** | `purity-review-code` | 12-point architectural and quality audit prompt. |
@@ -198,7 +198,7 @@ Provides instant reference documentation and runnable code examples:
 
 ### `purity_lookup_component`
 Inspects built-in shared UI components and widgets:
-- **`query`**: Component name or selector (e.g. `'switch-button'`, `'modal-view'`, `'popover'`, `'expander'`, `'date-time-picker'`, `'loader'`, `'navigation-menu'`, `'profile-avatar'`, `'radial-context-menu'`, `'analogue-clock'`).
+- **`query`**: Component name or selector (e.g. `'switch-button'`, `'slider-component'`, `'modal-view'`, `'popover'`, `'expander'`, `'date-time-picker'`, `'loader'`, `'navigation-menu'`, `'profile-avatar'`, `'radial-context-menu'`, `'analogue-clock'`).
 - Returns tag selector, inputs, signals, methods, events, slots, and copy-paste HTML examples.
 
 ---

@@ -9,7 +9,7 @@ For complete deep-dive documentation, also see [GEMINI.md](file:///run/media/dev
 ## 1. Architectural Principles
 
 - **Framework**: Purity is a native TypeScript framework built on Custom Elements v1, fine-grained synchronous signals (`signal`, `computed`, `effect`, `untrack`), and Dependency Injection (`@Injectable`, `inject`).
-- **Component Model & Structural Repeaters**: Plain classes decorated with `@Component({ selector, templateUrl })` with compile-time template inlining (`?raw`), `<slot>` content projection, structural iteration (`for="let item of items"` and `virtual-for`), and structural conditionals (`if`, `else-if`, `else`). Structural repeaters fully interoperate with custom Web Components (both direct `<expander for="...">` and nested within repeated templates) via context proxy chaining (`createComponentContext`), safe signal attribute synchronization (`syncComponentProperty`), untracked attribute side-effects (`untrack`), and internal DOM mount guards (`data-purity-mounted`).
+- **Component Model & Structural Repeaters**: Plain classes decorated with `@Component({ selector, templateUrl })` with compile-time template inlining (`?raw`), `<slot>` content projection, structural iteration (`for="let item of items"` and `virtual-for`), and structural conditionals (`if`, `else-if`, `else`). Structural repeaters fully interoperate with custom Web Components (both direct `<expander for="...">` / `<slider-component for="...">` and nested within repeated templates) via context proxy chaining (`createComponentContext`), safe signal attribute synchronization (`syncComponentProperty`), untracked attribute side-effects (`untrack`), and internal DOM mount guards (`data-purity-mounted`).
 - **HTTP Client**: `HttpClient` service consuming centralized class-based interceptors (`HttpInterceptor`) under `@interceptors/*` and driving the KDE Plasma Breeze progress cursor engine.
 - **Transform Pipes**: Reusable data transformers implementing `BasePipe` and decorated with `@Pipe('name')` integrated into Handlebars expressions (`{{ val | pipe: arg1 }}`).
 - **Custom Directives**: Attribute and tag-level reactivity and DOM augmentation with `@Directive` and `BaseDirective` (e.g. `highlight`, `<dropdown>`).
@@ -75,6 +75,16 @@ For complete deep-dive documentation, also see [GEMINI.md](file:///run/media/dev
 
 - **Files**: `kebab-case.role.ts` (e.g., `auth.interceptor.ts`, `date-time-picker.component.ts`, `highlight.directive.ts`, `_variables.scss`).
 - **Classes**: `PascalCase` with role suffix (`AppComponent`, `AuthInterceptor`, `DatePipe`, `UserValidator`).
-- **Custom Elements**: `kebab-case` tag name (`app-component`, `date-time-picker`, `router-layout`).
+- **Custom Elements**: `kebab-case` tag name (`app-component`, `slider-component`, `date-time-picker`, `router-layout`).
 - **Signals / Methods**: `camelCase` (`currentUser`, `onInit()`, `validateAll()`).
 - **CSS Classes**: `kebab-case` (`.button-primary`, `.input-primary`, `.window`, `.is-valid`).
+
+---
+
+## 7. New Component Integration Workflow
+
+When adding any new UI component, widget, directive, or behavior, follow `.agents/skills/new-purity-component/SKILL.md` so all required surfaces stay in sync:
+- **Component & Library**: `src/app/shared/components/<name>/` (`.ts`, `.html`, `.scss`, `.spec.ts`), `_theme-dark.scss`, `_theme-light.scss`, `_ui.scss`, and `src/ui.ts`.
+- **Live Demo & Navigation Menu**: `src/app/pages/<name>-sample/`, `demo.component.ts/.html/.scss`, and `navigation-menu.component.ts` (+ `.spec.ts`).
+- **Intro & Playground**: `intro.component.html` + `intro-sample-snippets.ts`, and `playground.component.ts` (`getSandboxScope()`) + `playground-presets.ts` (+ `.spec.ts`).
+- **Official MCP (`AI/`) & Docs**: `AI/src/data/component-catalog.ts` (+ `AI/tests/`, `AI/README.md`, `npm run build:mcp`), `README.md`, and `GEMINI.md`.

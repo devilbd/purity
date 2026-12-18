@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { COMPONENT_CATALOG } from '../data/component-catalog.js';
 export const lookupComponentSchema = {
-    query: z.string().describe('Component tag name (e.g. "switch-button", "modal-view"), class name, or keyword'),
+    query: z.string().describe('Component tag name (e.g. "switch-button", "slider-component", "modal-view"), class name, or keyword'),
 };
 export const listComponentsSchema = {
     category: z.enum(['all', 'core', 'overlay', 'form', 'navigation', 'widget', 'layout']).optional().default('all').describe('Filter components by category'),

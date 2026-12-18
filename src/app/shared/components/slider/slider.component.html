@@ -1,0 +1,63 @@
+<div class="slider-wrapper">
+    <div class="slider-header">
+        <div class="slider-label">
+            <span class="slider-label-text">{{label()}}</span>
+            <span class="slider-label-slot"><slot></slot></span>
+        </div>
+        <div class="slider-readout">{{readoutText()}}</div>
+    </div>
+
+    <div class="slider-base">
+        <div
+            class="slider-track"
+            onpointerdown="onTrackPointerDown($event)"
+            onpointermove="onPointerMove($event)"
+            onpointerup="onPointerUp($event)"
+            onpointercancel="onPointerCancel($event)"
+        >
+            <div class="slider-connects">
+                <div
+                    for="let segIdx of connectSegmentIndices"
+                    class="slider-connect"
+                    onpointerdown="onConnectPointerDown($event, segIdx)"
+                    onpointermove="onPointerMove($event)"
+                    onpointerup="onPointerUp($event)"
+                    onpointercancel="onPointerCancel($event)"
+                ></div>
+            </div>
+
+            <div class="slider-handles">
+                <div for="let hIdx of handleIndices" class="slider-origin">
+                    <div
+                        class="slider-handle"
+                        role="slider"
+                        tabindex="0"
+                        onpointerdown="onHandlePointerDown($event, hIdx)"
+                        onpointermove="onPointerMove($event)"
+                        onpointerup="onPointerUp($event)"
+                        onpointercancel="onPointerCancel($event)"
+                        onpointerenter="onHandlePointerEnter(hIdx)"
+                        onpointerleave="onHandlePointerLeave(hIdx)"
+                        onkeydown="onHandleKeydown($event, hIdx)"
+                        onfocus="onHandleFocus(hIdx)"
+                        onblur="onHandleBlur(hIdx)"
+                    >
+                        <div class="slider-touch-area"></div>
+                    </div>
+                    <div class="slider-tooltip"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="slider-pips">
+        <div
+            for="let pip of pipItems"
+            class="slider-pip pip-{{pip.size}}"
+            onclick="onPipClick(pip)"
+        >
+            <div class="slider-pip-marker"></div>
+            <div class="slider-pip-value">{{pip.label}}</div>
+        </div>
+    </div>
+</div>

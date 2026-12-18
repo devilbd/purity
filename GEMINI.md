@@ -113,6 +113,7 @@ purity/
         │   ├── popover-sample/  # <popover-sample> anchored popover showcase with directional collision detection
         │   ├── radial-context-menu-sample/ # <radial-context-menu-sample> dual-usage showcase for radial menu (Emoji & SVG)
         │   ├── router-sample/   # <router-sample> interactive router showcase with <router-layout> and signal inspector
+        │   ├── slider-sample/   # <slider-sample> interactive showcase for single/range/multi-handle sliders, pips & progressbars
         │   ├── switch-button-sample/ # <switch-button-sample> interactive showcase for switch button toggle & methods
         │   └── virtual-for-sample/ # <virtual-for-sample> high-performance 100k virtual scroll repeater showcase
         └── shared/
@@ -138,6 +139,7 @@ purity/
                 ├── notification/ # <notification-component> multi-position reactive toast notifications
                 ├── popover/     # <popover> / <popover-component> anchored popover with viewport collision auto-flipping
                 ├── radial-context-menu/ # <radial-context-menu> circular context menu with pie segments & submenus
+                ├── slider/      # <slider-component> custom Adwaita slider, range & animated progressbar component
                 └── switch-button/ # <switch-button> GNOME 50 toggle switch with signals & programmatic methods
 ```
 
@@ -251,7 +253,7 @@ Purity features a synchronous reactive primitives engine:
   ```
 
   **Full Custom Component Interoperability**:
-  Purity components seamlessly interoperate with structural repeaters both **directly on the custom element tag** (e.g. `<expander for="let item of items">`) and **nested within repeated subtrees** (e.g. `<div for="let obj of members"><switch-button ...><expander>...</expander></div>`):
+  Purity components seamlessly interoperate with structural repeaters both **directly on the custom element tag** (e.g. `<expander for="let item of items">`, `<slider-component for="let item of items">`) and **nested within repeated subtrees** (e.g. `<div for="let obj of members"><switch-button ...><expander>...</expander></div>`):
   - **Context Proxy Chaining (`createComponentContext`)**: Child components mounted within repeaters receive an intelligent context proxy that exposes their own instance methods and properties while delegating `<slot>` interpolations, expressions, and event handlers to the repeated row context (`item`, `index`, `$first`, `$last`, parent methods).
   - **Safe Signal Attribute Synchronization (`syncComponentProperty`)**: Attribute updates bound to component signals (e.g. `checked="{{ obj.status === 'active' }}"`, `is-expanded="{{ item.isOpen }}"`, `is-open="{{ modal.open }}"`, `is-loading="{{ proc.busy }}"`, `value="{{ item.date }}"`) detect underlying Purity signals and invoke `.set(value)` rather than overwriting signals with primitive values.
   - **Untracked Attribute Side-Effects (`untrack`)**: Attribute synchronization and component signal checks run inside `untrack()` closures, preventing downstream component property reads from becoming reactive dependencies of parent template expressions and avoiding circular re-render cascades.
