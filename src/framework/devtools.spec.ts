@@ -100,7 +100,7 @@ describe('Purity DevTools Inspector', () => {
         const snapshot = inspectPurityApp();
         expect(snapshot.detected).toBe(true);
         expect(snapshot.framework).toBe('Purity');
-        expect(snapshot.version).toBe('2.1.3');
+        expect(snapshot.version).toBe('2.1.4');
         expect(Array.isArray(snapshot.components)).toBe(true);
         expect(Array.isArray(snapshot.services)).toBe(true);
     });
@@ -132,7 +132,7 @@ describe('Purity DevTools Inspector', () => {
             environment: {
                 production: true,
                 enableDebugTools: false,
-                version: '2.1.3',
+                version: '2.1.4',
             },
         };
 
