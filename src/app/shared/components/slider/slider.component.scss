@@ -52,6 +52,8 @@ slider-component {
         opacity: 0.5;
         cursor: var(--cursor-not-allowed);
         pointer-events: none;
+        touch-action: auto;
+        overscroll-behavior: auto;
 
         .slider-track,
         .slider-handle,
@@ -64,6 +66,9 @@ slider-component {
     /* Readonly & Progress Mode Cursors */
     &.is-readonly,
     &.variant-progress {
+        touch-action: auto;
+        overscroll-behavior: auto;
+
         .slider-track,
         .slider-connect,
         .slider-handle {
@@ -82,7 +87,8 @@ slider-component {
         }
 
         .slider-origin,
-        .slider-connect {
+        .slider-connect,
+        .slider-tooltip {
             transition: none !important;
         }
     }
@@ -94,6 +100,16 @@ slider-component {
         min-height: 220px;
         height: 240px;
         vertical-align: top;
+        touch-action: none;
+        overscroll-behavior: none;
+
+        &.is-disabled,
+        &[disabled],
+        &.is-readonly,
+        &.variant-progress {
+            touch-action: auto;
+            overscroll-behavior: auto;
+        }
     }
 }
 
@@ -168,6 +184,8 @@ slider-component {
     width: 100%;
     padding: 12px 0;
     box-sizing: border-box;
+    touch-action: none;
+    overscroll-behavior: none;
 }
 
 .tooltips-always .slider-base {
@@ -183,10 +201,24 @@ slider-component {
     border: 1px solid var(--gnome-border-subtle);
     box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.16);
     cursor: var(--cursor-pointer);
+    touch-action: none;
     box-sizing: border-box;
     transition:
         border-color var(--transition-fast) var(--ease-gnome),
         background-color var(--transition-fast) var(--ease-gnome);
+
+    /* Enlarged invisible touch hit-band along the track and draggable connect gap */
+    &::before {
+        content: '';
+        position: absolute;
+        top: -14px;
+        bottom: -14px;
+        left: 0;
+        right: 0;
+        touch-action: none;
+        pointer-events: auto;
+        cursor: inherit;
+    }
 
     &:hover {
         border-color: var(--gnome-border);
@@ -196,6 +228,25 @@ slider-component {
 .variant-progress .slider-track {
     height: 10px;
     cursor: var(--cursor-default);
+
+    &::before {
+        pointer-events: none;
+    }
+}
+
+.is-disabled,
+[disabled],
+.is-readonly,
+.variant-progress {
+    .slider-base,
+    .slider-track,
+    .slider-track::before,
+    .slider-connect,
+    .slider-handle,
+    .slider-touch-area {
+        touch-action: auto;
+        overscroll-behavior: auto;
+    }
 }
 
 .slider-connects {
@@ -231,6 +282,7 @@ slider-component {
     &.is-draggable {
         pointer-events: auto;
         cursor: var(--cursor-grab);
+        touch-action: none;
 
         &:hover {
             filter: brightness(1.08);
@@ -351,6 +403,7 @@ slider-component {
     transform: translate(-50%, -50%);
     pointer-events: auto;
     cursor: var(--cursor-grab);
+    touch-action: none;
     outline: none;
     box-sizing: border-box;
     transition:
@@ -422,6 +475,13 @@ slider-component {
     border-radius: inherit;
     background: transparent;
     cursor: inherit;
+    touch-action: none;
+}
+
+@media (pointer: coarse) {
+    .slider-touch-area {
+        inset: -14px;
+    }
 }
 
 /* ==========================================================================
@@ -658,6 +718,13 @@ slider-component {
         width: 8px;
         height: 100%;
         min-height: 160px;
+
+        &::before {
+            top: 0;
+            bottom: 0;
+            left: -14px;
+            right: -14px;
+        }
     }
 
     &.variant-progress .slider-track {

@@ -1,4 +1,5 @@
 import { Component, ViewChild, computed, effect, signal, untrack } from '@purity/core';
+import { drag } from '@behaviors/draggable/draggable';
 import './slider.component.scss';
 import {
     applySoftLimits,
@@ -42,9 +43,10 @@ interface ActiveDragState {
     pointerId: number;
     startPercent: number;
     initialValues: number[];
-    captureEl: HTMLElement | null;
     isTap: boolean;
     didMove: boolean;
+    trackRect: DOMRect | null;
+    trackSpan: number;
 }
 
 const VALID_VARIANTS = new Set<SliderVariant>(['slider', 'range', 'progress']);
@@ -166,7 +168,7 @@ function parseBehavioursInput(raw: SliderBehaviourFlag[] | string): SliderBehavi
             }
         }
         const parts = trimmed
-            .split(/[\s,|-]+/)
+            .split(/[\s,|]+/)
             .map((p) => p.trim().toLowerCase())
             .filter((p): p is SliderBehaviourFlag => VALID_BEHAVIOURS.has(p as SliderBehaviourFlag));
         return parts.length > 0 ? parts : ['tap'];
@@ -352,7 +354,17 @@ export class SliderComponent {
 
     // Internal State
     private hostEl: HTMLElement | null = null;
+    private cachedHeaderEl: HTMLElement | null = null;
+    private cachedLabelSlotEl: HTMLElement | null = null;
+    private cachedTrackEl: HTMLElement | null = null;
+    private cachedConnectsEl: HTMLElement | null = null;
+    private cachedHandlesEl: HTMLElement | null = null;
+    private cachedPipsEl: HTMLElement | null = null;
+    private trackDrag?: { destroy: () => void };
+    private handleDrags: Array<{ destroy: () => void }> = [];
+    private connectDrags: Array<{ destroy: () => void }> = [];
     private hasExplicitConnect = false;
+    private isInternalSync = false;
     private initialValuesSnapshot: number[] = [0];
     private activeDrag: ActiveDragState | null = null;
     private prevSyncValue = 0;
@@ -362,6 +374,8 @@ export class SliderComponent {
 
     protected onInit(): void {
         this.hostEl = this as unknown as HTMLElement;
+        this.cacheDomRefs();
+
         untrack(() => {
             this.ingestInitialAttributes();
 
@@ -370,8 +384,10 @@ export class SliderComponent {
             this.applyValuesInternal(initVals);
         });
 
-        // 1. Two-way synchronization between value, startValue/endValue, and values
+        // 1. Two-way synchronization between external signal writes to value, startValue/endValue, and values
         effect(() => {
+            if (this.isInternalSync) return;
+
             const rawValues = this.values() as unknown;
             const rawValue = Number(this.value());
             const rawStart = Number(this.startValue());
@@ -421,7 +437,7 @@ export class SliderComponent {
             });
         }, 'Slider Value Synchronization');
 
-        // 2. Keep handleIndices & connectSegmentIndices count-stable to prevent DOM teardown during drag
+        // 2. Keep handleIndices & connectSegmentIndices count-stable and bind Purity drag behavior to structural nodes
         effect(() => {
             const vals = this.normalizedValues();
             const isRange = this.isRangeMode();
@@ -440,14 +456,23 @@ export class SliderComponent {
                     this.applyValuesInternal(this.clampAndSnapAll([start, end]));
                 }
 
+                let structureChanged = false;
                 if (this.handleIndices().length !== targetCount) {
                     this.handleIndices.set(Array.from({ length: targetCount }, (_, i) => i));
+                    structureChanged = true;
                 }
                 if (this.connectSegmentIndices().length !== targetCount + 1) {
                     this.connectSegmentIndices.set(Array.from({ length: targetCount + 1 }, (_, i) => i));
+                    structureChanged = true;
+                }
+
+                if (structureChanged || (this.handleDrags.length === 0 && this.connectDrags.length === 0)) {
+                    this.bindElementDrags();
                 }
             });
         }, 'Slider Structural Index Stability');
+
+        this.bindTrackDrag();
 
         // 3. Synchronize Host classes & progressbar ARIA attributes
         effect(() => {
@@ -476,7 +501,8 @@ export class SliderComponent {
             const tooltipsAlways = parsedTooltip === true || (typeof parsedTooltip === 'object' && !Array.isArray(parsedTooltip));
             const tooltipsActive = parsedTooltip === 'active';
             const hasAttrLabel = this.label().trim().length > 0;
-            const hasSlotLabel = Boolean(this.labelSlotEl && this.labelSlotEl.textContent?.trim().length);
+            const slotEl = this.getLabelSlotEl();
+            const hasSlotLabel = Boolean(slotEl && slotEl.textContent?.trim().length);
             const hasLabel = hasAttrLabel || hasSlotLabel;
             const showHeader = hasLabel || Boolean(this.showValue());
 
@@ -507,8 +533,9 @@ export class SliderComponent {
             host.classList.toggle('tooltips-active', tooltipsActive);
             host.classList.toggle('has-label', hasLabel);
 
-            if (this.headerEl) {
-                this.headerEl.style.setProperty('display', showHeader ? 'flex' : 'none');
+            const hdr = this.getHeaderEl();
+            if (hdr) {
+                hdr.style.setProperty('display', showHeader ? 'flex' : 'none');
             }
 
             if (variant === 'progress') {
@@ -540,12 +567,24 @@ export class SliderComponent {
             }
         }, 'Slider Host State & Accessibility');
 
-        // 4. Mutate stable connect segments, handles, tooltips, and pips in-place via CSS custom properties & ARIA
+        // 4. Mutate stable connect segments, handles, tooltips, and pips in-place (runs once per update, zero drag reflow)
         effect(() => {
-            const pcts = this.percentages();
-            const vals = this.normalizedValues();
-            const formatted = this.formattedValues();
-            const segs = this.connectSegments();
+            // Subscribe directly to source signals so each update executes this effect once
+            this.values();
+            this.min();
+            this.max();
+            this.step();
+            this.rangeConfig();
+            this.options();
+            this.format();
+            this.connect();
+            this.connectColors();
+            this.connectFromCenter();
+            this.behaviours();
+            this.pips();
+            this.handleIndices();
+            this.connectSegmentIndices();
+
             const orient = this.orientation();
             const dir = this.direction();
             const disabled = Boolean(this.disabled());
@@ -561,132 +600,150 @@ export class SliderComponent {
             const mergeTooltips = Boolean(this.mergeTooltips());
             const mergeThreshold = this.mergeThreshold();
             const mergeSeparator = this.mergeSeparator();
-            const pipsList = this.pipItems();
-            // Read structural index arrays so this effect re-runs immediately when handle/connect count changes
-            this.handleIndices();
-            this.connectSegmentIndices();
 
-            const { domainMin, domainMax } = resolveDomainBounds(
-                this.min(),
-                this.max(),
-                this.rangeConfig(),
-                this.options(),
-            );
+            untrack(() => {
+                const pcts = this.percentages();
+                const vals = this.normalizedValues();
+                const formatted = this.formattedValues();
+                const segs = this.connectSegments();
+                const pipsList = this.pipItems();
 
-            // Update connect segments in-place
-            if (this.connectsEl) {
-                const segEls = this.connectsEl.children;
-                for (let i = 0; i < segs.length && i < segEls.length; i++) {
-                    const seg = segs[i];
-                    const segEl = segEls[i] as HTMLElement;
-                    segEl.classList.toggle('is-connected', seg.connected);
-                    segEl.classList.toggle('is-draggable', seg.draggable && !disabled && !readonly);
-                    segEl.classList.add(`connect-color-${i}`);
-                    segEl.style.setProperty('--connect-start', `${seg.startPercent}%`);
-                    segEl.style.setProperty('--connect-size', `${seg.sizePercent}%`);
-                    if (seg.color) {
-                        segEl.style.setProperty('--connect-color', seg.color);
-                    } else {
-                        segEl.style.removeProperty('--connect-color');
+                const { domainMin, domainMax } = resolveDomainBounds(
+                    this.min(),
+                    this.max(),
+                    this.rangeConfig(),
+                    this.options(),
+                );
+
+                // Update connect segments in-place
+                const connectsContainer = this.getConnectsEl();
+                if (connectsContainer) {
+                    const segEls = connectsContainer.children;
+                    for (let i = 0; i < segs.length && i < segEls.length; i++) {
+                        const seg = segs[i];
+                        const segEl = segEls[i] as HTMLElement;
+                        segEl.classList.toggle('is-connected', seg.connected);
+                        segEl.classList.toggle('is-draggable', seg.draggable && !disabled && !readonly);
+                        segEl.classList.add(`connect-color-${i}`);
+                        segEl.style.setProperty('--connect-start', `${seg.startPercent}%`);
+                        segEl.style.setProperty('--connect-size', `${seg.sizePercent}%`);
+                        if (seg.color) {
+                            segEl.style.setProperty('--connect-color', seg.color);
+                        } else {
+                            segEl.style.removeProperty('--connect-color');
+                        }
                     }
                 }
-            }
 
-            // Compute tooltip clusters (including merged tooltips)
-            const effectiveActiveIdx = activeIdx ?? focusedIdx;
-            const { perHandle } = computeTooltipClusters({
-                values: vals,
-                percentages: pcts,
-                formatted,
-                tooltips: tooltipsOpt,
-                mergeTooltips,
-                mergeThreshold,
-                mergeSeparator,
-                activeHandleIndex: effectiveActiveIdx,
-                hoveredHandleIndex: hoveredIdx,
-                isDragging: dragging,
-            });
+                // Compute tooltip clusters (including merged tooltips)
+                const effectiveActiveIdx = activeIdx ?? focusedIdx;
+                const { perHandle } = computeTooltipClusters({
+                    values: vals,
+                    percentages: pcts,
+                    formatted,
+                    tooltips: tooltipsOpt,
+                    mergeTooltips,
+                    mergeThreshold,
+                    mergeSeparator,
+                    activeHandleIndex: effectiveActiveIdx,
+                    hoveredHandleIndex: hoveredIdx,
+                    isDragging: dragging,
+                });
 
-            const trackRect = this.trackEl?.getBoundingClientRect();
-            const trackSpan = orient === 'vertical' ? (trackRect?.height ?? 0) : (trackRect?.width ?? 0);
+                let trackSpan = this.activeDrag?.trackSpan ?? 0;
+                if (trackSpan <= 0 && mergeTooltips) {
+                    const track = this.getTrackEl();
+                    const rect = track?.getBoundingClientRect();
+                    trackSpan = orient === 'vertical' ? (rect?.height ?? 0) : (rect?.width ?? 0);
+                }
 
-            // Update handles & tooltips in-place
-            if (this.handlesEl) {
-                const originEls = this.handlesEl.children;
-                for (let i = 0; i < pcts.length && i < originEls.length; i++) {
-                    const originEl = originEls[i] as HTMLElement;
-                    const pct = pcts[i] ?? 0;
-                    const val = vals[i] ?? domainMin;
-                    const text = formatted[i] ?? String(val);
+                // Update handles & tooltips in-place
+                const handlesContainer = this.getHandlesEl();
+                if (handlesContainer) {
+                    const originEls = handlesContainer.children;
+                    for (let i = 0; i < pcts.length && i < originEls.length; i++) {
+                        const originEl = originEls[i] as HTMLElement;
+                        const pct = pcts[i] ?? 0;
+                        const val = vals[i] ?? domainMin;
+                        const text = formatted[i] ?? String(val);
 
-                    originEl.style.setProperty('--slider-pos', `${pct}%`);
+                        originEl.style.setProperty('--slider-pos', `${pct}%`);
 
-                    const handleEl = originEl.children[0] as HTMLElement | undefined;
-                    const tooltipEl = originEl.children[1] as HTMLElement | undefined;
+                        const handleEl = originEl.children[0] as HTMLElement | undefined;
+                        const tooltipEl = originEl.children[1] as HTMLElement | undefined;
 
-                    const isHandleDis = disabled || Boolean(disabledList[i]);
-                    const isHidden = Boolean(hiddenList[i]);
-                    const isActive = (dragging && activeIdx === i) || focusedIdx === i;
+                        const isHandleDis = disabled || Boolean(disabledList[i]);
+                        const isHidden = Boolean(hiddenList[i]);
+                        const isActive = (dragging && activeIdx === i) || focusedIdx === i;
 
-                    if (handleEl) {
-                        handleEl.classList.toggle('is-active', isActive && !isHandleDis);
-                        handleEl.classList.toggle('is-handle-disabled', isHandleDis);
-                        handleEl.classList.toggle('is-hidden-handle', isHidden);
+                        if (handleEl) {
+                            handleEl.classList.toggle('is-active', isActive && !isHandleDis);
+                            handleEl.classList.toggle('is-handle-disabled', isHandleDis);
+                            handleEl.classList.toggle('is-hidden-handle', isHidden);
 
-                        if (isHandleDis || readonly || isProgress || isHidden) {
-                            handleEl.setAttribute('tabindex', '-1');
-                        } else {
-                            handleEl.setAttribute('tabindex', '0');
-                        }
-
-                        if (isHandleDis) {
-                            handleEl.setAttribute('aria-disabled', 'true');
-                        } else {
-                            handleEl.removeAttribute('aria-disabled');
-                        }
-
-                        handleEl.setAttribute('aria-orientation', orient);
-                        handleEl.setAttribute('aria-valuemin', String(domainMin));
-                        handleEl.setAttribute('aria-valuemax', String(domainMax));
-                        handleEl.setAttribute('aria-valuenow', String(val));
-                        handleEl.setAttribute('aria-valuetext', text);
-                    }
-
-                    if (tooltipEl) {
-                        const tt = perHandle[i];
-                        tooltipEl.textContent = tt?.text ?? '';
-                        tooltipEl.classList.toggle('is-visible', Boolean(tt?.visible));
-                        tooltipEl.classList.toggle('is-merged', Boolean(tt?.isMerged));
-                        tooltipEl.classList.toggle('is-hidden', Boolean(tt?.isHidden));
-
-                        const deltaPct = tt?.deltaPercent ?? 0;
-                        let signedOffsetPx = 0;
-                        if (deltaPct !== 0 && trackSpan > 0) {
-                            const rawPx = (trackSpan * deltaPct) / 100;
-                            if (orient === 'horizontal') {
-                                signedOffsetPx = dir === 'rtl' ? -rawPx : rawPx;
+                            if (isHandleDis || readonly || isProgress || isHidden) {
+                                handleEl.setAttribute('tabindex', '-1');
                             } else {
-                                signedOffsetPx = dir === 'rtl' ? rawPx : -rawPx;
+                                handleEl.setAttribute('tabindex', '0');
                             }
+
+                            if (isHandleDis) {
+                                handleEl.setAttribute('aria-disabled', 'true');
+                            } else {
+                                handleEl.removeAttribute('aria-disabled');
+                            }
+
+                            handleEl.setAttribute('aria-orientation', orient);
+                            handleEl.setAttribute('aria-valuemin', String(domainMin));
+                            handleEl.setAttribute('aria-valuemax', String(domainMax));
+                            handleEl.setAttribute('aria-valuenow', String(val));
+                            handleEl.setAttribute('aria-valuetext', text);
                         }
-                        tooltipEl.style.setProperty('--tooltip-offset', `${roundPrecision(signedOffsetPx, 2)}px`);
+
+                        if (tooltipEl) {
+                            const tt = perHandle[i];
+                            tooltipEl.textContent = tt?.text ?? '';
+                            tooltipEl.classList.toggle('is-visible', Boolean(tt?.visible));
+                            tooltipEl.classList.toggle('is-merged', Boolean(tt?.isMerged));
+                            tooltipEl.classList.toggle('is-hidden', Boolean(tt?.isHidden));
+
+                            const deltaPct = tt?.deltaPercent ?? 0;
+                            let signedOffsetPx = 0;
+                            if (deltaPct !== 0 && trackSpan > 0) {
+                                const rawPx = (trackSpan * deltaPct) / 100;
+                                if (orient === 'horizontal') {
+                                    signedOffsetPx = dir === 'rtl' ? -rawPx : rawPx;
+                                } else {
+                                    signedOffsetPx = dir === 'rtl' ? rawPx : -rawPx;
+                                }
+                            }
+                            tooltipEl.style.setProperty('--tooltip-offset', `${roundPrecision(signedOffsetPx, 2)}px`);
+                        }
                     }
                 }
-            }
 
-            // Update pips positioning & active highlighting in-place
-            if (this.pipsEl) {
-                const pipEls = this.pipsEl.children;
-                for (let i = 0; i < pipsList.length && i < pipEls.length; i++) {
-                    const pip = pipsList[i];
-                    const pipEl = pipEls[i] as HTMLElement;
-                    pipEl.style.setProperty('--pip-pos', `${pip.percent}%`);
+                // Update pips positioning & active highlighting in-place
+                const pipsContainer = this.getPipsEl();
+                if (pipsContainer) {
+                    const pipEls = pipsContainer.children;
+                    for (let i = 0; i < pipsList.length && i < pipEls.length; i++) {
+                        const pip = pipsList[i];
+                        const pipEl = pipEls[i] as HTMLElement;
+                        pipEl.style.setProperty('--pip-pos', `${pip.percent}%`);
 
-                    const isActivePip = pcts.some((p) => Math.abs(p - pip.percent) <= 0.6);
-                    pipEl.classList.toggle('is-active', isActivePip);
+                        const isActivePip = pcts.some((p) => Math.abs(p - pip.percent) <= 0.6);
+                        pipEl.classList.toggle('is-active', isActivePip);
+                    }
                 }
-            }
+            });
         }, 'Slider DOM & CSS Var Synchronizer');
+    }
+
+    protected onDestroy(): void {
+        this.trackDrag?.destroy();
+        this.trackDrag = undefined;
+        this.destroyElementDrags();
+        this.activeDrag = null;
     }
 
     // =========================================================================
@@ -823,16 +880,213 @@ export class SliderComponent {
     }
 
     // =========================================================================
-    // Declarative Template Event Handlers
+    // Purity Drag Behavior Orchestration & Declarative Handlers
     // =========================================================================
 
-    public onTrackPointerDown(event: PointerEvent): void {
+    private cacheDomRefs(): void {
+        this.cachedHeaderEl = this.headerEl ?? null;
+        this.cachedLabelSlotEl = this.labelSlotEl ?? null;
+        this.cachedTrackEl = this.trackEl ?? null;
+        this.cachedConnectsEl = this.connectsEl ?? null;
+        this.cachedHandlesEl = this.handlesEl ?? null;
+        this.cachedPipsEl = this.pipsEl ?? null;
+    }
+
+    private getHeaderEl(): HTMLElement | null {
+        if (this.cachedHeaderEl?.isConnected) return this.cachedHeaderEl;
+        return (this.cachedHeaderEl = this.headerEl ?? null);
+    }
+
+    private getLabelSlotEl(): HTMLElement | null {
+        if (this.cachedLabelSlotEl?.isConnected) return this.cachedLabelSlotEl;
+        return (this.cachedLabelSlotEl = this.labelSlotEl ?? null);
+    }
+
+    private getTrackEl(): HTMLElement | null {
+        if (this.cachedTrackEl?.isConnected) return this.cachedTrackEl;
+        return (this.cachedTrackEl = this.trackEl ?? null);
+    }
+
+    private getConnectsEl(): HTMLElement | null {
+        if (this.cachedConnectsEl?.isConnected) return this.cachedConnectsEl;
+        return (this.cachedConnectsEl = this.connectsEl ?? null);
+    }
+
+    private getHandlesEl(): HTMLElement | null {
+        if (this.cachedHandlesEl?.isConnected) return this.cachedHandlesEl;
+        return (this.cachedHandlesEl = this.handlesEl ?? null);
+    }
+
+    private getPipsEl(): HTMLElement | null {
+        if (this.cachedPipsEl?.isConnected) return this.cachedPipsEl;
+        return (this.cachedPipsEl = this.pipsEl ?? null);
+    }
+
+    private destroyElementDrags(): void {
+        for (const d of this.handleDrags) {
+            d.destroy();
+        }
+        this.handleDrags = [];
+        for (const d of this.connectDrags) {
+            d.destroy();
+        }
+        this.connectDrags = [];
+    }
+
+    private bindTrackDrag(): void {
+        this.trackDrag?.destroy();
+        const track = this.getTrackEl();
+        if (!track) return;
+
+        this.trackDrag = drag({
+            target: track,
+            threshold: 0,
+            applyTransform: false,
+            ignoreInteractive: false,
+            preventScroll: true,
+            shouldStart: () => !this.isInteractionBlocked() && !this.getActiveBehaviours().includes('none'),
+            onDragStart: (_el, event) => {
+                if (event) this.startTrackOrGapDrag(event);
+            },
+            onDragMove: (_el, _x, _y, event) => {
+                if (event) this.handleActiveDragMove(event);
+            },
+            onDragEnd: (_el, event, cancelled) => {
+                if (event) this.finishPointerSession(event, !cancelled);
+            },
+        });
+    }
+
+    private bindElementDrags(): void {
+        this.destroyElementDrags();
+
+        const handlesContainer = this.getHandlesEl();
+        if (handlesContainer) {
+            const originEls = handlesContainer.children;
+            for (let i = 0; i < originEls.length; i++) {
+                const handleEl = originEls[i]?.children[0] as HTMLElement | undefined;
+                if (!handleEl) continue;
+                const handleIndex = i;
+                const instance = drag({
+                    target: handleEl,
+                    threshold: 0,
+                    applyTransform: false,
+                    ignoreInteractive: false,
+                    preventScroll: true,
+                    stopPropagation: true,
+                    shouldStart: () =>
+                        !this.isInteractionBlocked() &&
+                        !this.isHandleDisabled(handleIndex) &&
+                        !this.getActiveBehaviours().includes('none'),
+                    onDragStart: (el, event) => {
+                        if (event) this.startHandleDrag(el, event, handleIndex);
+                    },
+                    onDragMove: (_el, _x, _y, event) => {
+                        if (event) this.handleActiveDragMove(event);
+                    },
+                    onDragEnd: (_el, event, cancelled) => {
+                        if (event) this.finishPointerSession(event, !cancelled);
+                    },
+                });
+                this.handleDrags.push(instance);
+            }
+        }
+
+        const connectsContainer = this.getConnectsEl();
+        if (connectsContainer) {
+            const segEls = connectsContainer.children;
+            for (let i = 0; i < segEls.length; i++) {
+                const segEl = segEls[i] as HTMLElement | undefined;
+                if (!segEl) continue;
+                const segIdx = i;
+                const instance = drag({
+                    target: segEl,
+                    threshold: 0,
+                    applyTransform: false,
+                    ignoreInteractive: false,
+                    preventScroll: true,
+                    stopPropagation: true,
+                    shouldStart: () => {
+                        const seg = this.connectSegments()[segIdx];
+                        if (!seg || !seg.draggable || this.isInteractionBlocked()) return false;
+                        const leftIdx = segIdx - 1;
+                        const rightIdx = segIdx;
+                        return !this.isHandleDisabled(leftIdx) && !this.isHandleDisabled(rightIdx);
+                    },
+                    onDragStart: (_el, event) => {
+                        if (event) this.startConnectDrag(event, segIdx);
+                    },
+                    onDragMove: (_el, _x, _y, event) => {
+                        if (event) this.handleActiveDragMove(event);
+                    },
+                    onDragEnd: (_el, event, cancelled) => {
+                        if (event) this.finishPointerSession(event, !cancelled);
+                    },
+                });
+                this.connectDrags.push(instance);
+            }
+        }
+    }
+
+    private snapshotTrackGeometry(): { trackRect: DOMRect | null; trackSpan: number } {
+        const track = this.getTrackEl();
+        const trackRect = track ? track.getBoundingClientRect() : null;
+        const orient = this.orientation();
+        const trackSpan = orient === 'vertical' ? (trackRect?.height ?? 0) : (trackRect?.width ?? 0);
+        return { trackRect, trackSpan };
+    }
+
+    private startTrackOrGapDrag(event: PointerEvent): void {
         if (this.isInteractionBlocked()) return;
 
         const behaviours = this.getActiveBehaviours();
-        if (behaviours.includes('none') || !behaviours.includes('tap')) return;
+        if (behaviours.includes('none')) return;
 
-        const clickPercent = this.getPointerPercent(event);
+        const { trackRect, trackSpan } = this.snapshotTrackGeometry();
+        const clickPercent = this.getPointerPercent(event, trackRect);
+
+        // If the pointer lands inside a draggable connect segment (including via the enlarged track touch band),
+        // initiate a continuous range-drag session rather than jumping a single handle.
+        const segs = this.connectSegments();
+        const draggableSegIdx = segs.findIndex(
+            (seg, idx) =>
+                seg.draggable &&
+                idx > 0 &&
+                idx < this.normalizedValues().length &&
+                clickPercent >= seg.startPercent &&
+                clickPercent <= seg.startPercent + seg.sizePercent &&
+                !this.isHandleDisabled(idx - 1) &&
+                !this.isHandleDisabled(idx),
+        );
+
+        if (draggableSegIdx !== -1) {
+            const leftIdx = draggableSegIdx - 1;
+            const rightIdx = draggableSegIdx;
+
+            this.activeDrag = {
+                mode: 'connect',
+                handleIndex: leftIdx,
+                leftIndex: leftIdx,
+                rightIndex: rightIdx,
+                pointerId: event.pointerId ?? 0,
+                startPercent: clickPercent,
+                initialValues: [...this.normalizedValues()],
+                isTap: false,
+                didMove: false,
+                trackRect,
+                trackSpan,
+            };
+
+            this.isDragging.set(true);
+            this.activeHandleIndex.set(leftIdx);
+
+            const payload = this.buildPayload(leftIdx, false);
+            this.onStart?.(payload);
+            return;
+        }
+
+        if (!behaviours.includes('tap')) return;
+
         const targetVal = percentToValue(
             clickPercent,
             this.min(),
@@ -847,20 +1101,18 @@ export class SliderComponent {
         const current = this.normalizedValues();
         const next = this.moveSingleHandle(current, nearestIdx, targetVal);
 
-        const captureEl = this.trackEl ?? (event.currentTarget as HTMLElement | null);
-        this.safeSetPointerCapture(captureEl, event.pointerId);
-
         this.activeDrag = {
             mode: 'handle',
             handleIndex: nearestIdx,
             leftIndex: nearestIdx,
             rightIndex: nearestIdx,
-            pointerId: event.pointerId,
+            pointerId: event.pointerId ?? 0,
             startPercent: clickPercent,
             initialValues: [...current],
-            captureEl,
             isTap: true,
             didMove: false,
+            trackRect,
+            trackSpan,
         };
 
         this.isDragging.set(true);
@@ -873,30 +1125,33 @@ export class SliderComponent {
         this.onUpdate?.(payload);
     }
 
-    public onHandlePointerDown(event: PointerEvent, handleIndex: number): void {
-        event.stopPropagation();
+    private startHandleDrag(handleEl: HTMLElement, event: PointerEvent, handleIndex: number): void {
         if (this.isInteractionBlocked() || this.isHandleDisabled(handleIndex)) return;
 
         const behaviours = this.getActiveBehaviours();
         if (behaviours.includes('none')) return;
 
-        event.preventDefault();
-        const handleEl = event.currentTarget as HTMLElement | null;
-        this.safeSetPointerCapture(handleEl, event.pointerId);
-        handleEl?.focus?.();
+        try {
+            handleEl.focus?.({ preventScroll: true });
+        } catch {
+            handleEl.focus?.();
+        }
 
-        const startPct = this.getPointerPercent(event);
+        const { trackRect, trackSpan } = this.snapshotTrackGeometry();
+        const startPct = this.getPointerPercent(event, trackRect);
+
         this.activeDrag = {
             mode: 'handle',
             handleIndex,
             leftIndex: handleIndex,
             rightIndex: handleIndex,
-            pointerId: event.pointerId,
+            pointerId: event.pointerId ?? 0,
             startPercent: startPct,
             initialValues: [...this.normalizedValues()],
-            captureEl: handleEl,
             isTap: false,
             didMove: false,
+            trackRect,
+            trackSpan,
         };
 
         this.isDragging.set(true);
@@ -906,33 +1161,29 @@ export class SliderComponent {
         this.onStart?.(payload);
     }
 
-    public onConnectPointerDown(event: PointerEvent, segmentIndex: number): void {
+    private startConnectDrag(event: PointerEvent, segmentIndex: number): void {
         const seg = this.connectSegments()[segmentIndex];
-        if (!seg || !seg.draggable) return;
-
-        event.stopPropagation();
-        if (this.isInteractionBlocked()) return;
+        if (!seg || !seg.draggable || this.isInteractionBlocked()) return;
 
         const leftIdx = segmentIndex - 1;
         const rightIdx = segmentIndex;
         if (this.isHandleDisabled(leftIdx) || this.isHandleDisabled(rightIdx)) return;
 
-        event.preventDefault();
-        const connectEl = event.currentTarget as HTMLElement | null;
-        this.safeSetPointerCapture(connectEl, event.pointerId);
+        const { trackRect, trackSpan } = this.snapshotTrackGeometry();
+        const startPct = this.getPointerPercent(event, trackRect);
 
-        const startPct = this.getPointerPercent(event);
         this.activeDrag = {
             mode: 'connect',
             handleIndex: leftIdx,
             leftIndex: leftIdx,
             rightIndex: rightIdx,
-            pointerId: event.pointerId,
+            pointerId: event.pointerId ?? 0,
             startPercent: startPct,
             initialValues: [...this.normalizedValues()],
-            captureEl: connectEl,
             isTap: false,
             didMove: false,
+            trackRect,
+            trackSpan,
         };
 
         this.isDragging.set(true);
@@ -942,13 +1193,11 @@ export class SliderComponent {
         this.onStart?.(payload);
     }
 
-    public onPointerMove(event: PointerEvent): void {
+    private handleActiveDragMove(event: PointerEvent): void {
         if (!this.activeDrag) return;
         if (event.pointerId !== undefined && this.activeDrag.pointerId !== event.pointerId) return;
 
-        event.stopPropagation();
-
-        const currentPct = this.getPointerPercent(event);
+        const currentPct = this.getPointerPercent(event, this.activeDrag.trackRect);
         const currentVals = this.normalizedValues();
         let nextVals: number[];
 
@@ -988,14 +1237,6 @@ export class SliderComponent {
             this.onSlide?.(payload);
             this.onUpdate?.(payload);
         }
-    }
-
-    public onPointerUp(event: PointerEvent): void {
-        this.finishPointerSession(event, true);
-    }
-
-    public onPointerCancel(event: PointerEvent): void {
-        this.finishPointerSession(event, false);
     }
 
     public onHandlePointerEnter(handleIndex: number): void {
@@ -1280,18 +1521,8 @@ export class SliderComponent {
         if (!this.activeDrag) return;
         if (event.pointerId !== undefined && this.activeDrag.pointerId !== event.pointerId) return;
 
-        event.stopPropagation();
-
-        const drag = this.activeDrag;
+        const dragState = this.activeDrag;
         this.activeDrag = null;
-
-        if (drag.captureEl) {
-            try {
-                drag.captureEl.releasePointerCapture?.(drag.pointerId);
-            } catch {
-                // Ignore if capture already released or unsupported in test DOM
-            }
-        }
 
         if (applySoftBounce && this.softLimits()) {
             const bounced = applySoftLimits(
@@ -1306,7 +1537,7 @@ export class SliderComponent {
             );
             if (!this.arraysEqual(bounced, this.normalizedValues())) {
                 this.applyValuesInternal(bounced);
-                this.onUpdate?.(this.buildPayload(drag.handleIndex, drag.isTap));
+                this.onUpdate?.(this.buildPayload(dragState.handleIndex, dragState.isTap));
             }
         }
 
@@ -1315,10 +1546,10 @@ export class SliderComponent {
             this.activeHandleIndex.set(null);
         }
 
-        if (drag.didMove || drag.isTap) {
-            this.onChange?.(this.buildPayload(drag.handleIndex, drag.isTap));
+        if (dragState.didMove || dragState.isTap) {
+            this.onChange?.(this.buildPayload(dragState.handleIndex, dragState.isTap));
         }
-        this.onEnd?.(this.buildPayload(drag.handleIndex, drag.isTap));
+        this.onEnd?.(this.buildPayload(dragState.handleIndex, dragState.isTap));
     }
 
     private stepBy(handleIndex: number, multiplier: number): void {
@@ -1402,15 +1633,22 @@ export class SliderComponent {
 
         this.prevSyncValues = [...nextVals];
         this.prevSyncValue = first;
-
-        this.values.set(nextVals);
-        this.value.set(first);
-
         if (nextVals.length >= 2 || this.isRangeMode()) {
             this.prevSyncStart = first;
             this.prevSyncEnd = last;
-            this.startValue.set(first);
-            this.endValue.set(last);
+        }
+
+        this.isInternalSync = true;
+        try {
+            this.values.set(nextVals);
+            this.value.set(first);
+
+            if (nextVals.length >= 2 || this.isRangeMode()) {
+                this.startValue.set(first);
+                this.endValue.set(last);
+            }
+        } finally {
+            this.isInternalSync = false;
         }
     }
 
@@ -1461,11 +1699,10 @@ export class SliderComponent {
         return bestIdx;
     }
 
-    private getPointerPercent(event: PointerEvent): number {
-        const track = this.trackEl;
-        if (!track) return 0;
+    private getPointerPercent(event: PointerEvent, cachedRect?: DOMRect | null): number {
+        const rect = cachedRect ?? this.getTrackEl()?.getBoundingClientRect();
+        if (!rect) return 0;
 
-        const rect = track.getBoundingClientRect();
         const orient = this.orientation();
         const isRtl = this.direction() === 'rtl';
 
@@ -1485,15 +1722,6 @@ export class SliderComponent {
         }
 
         return roundPrecision(clamp(ratio * 100, 0, 100), 4);
-    }
-
-    private safeSetPointerCapture(el: HTMLElement | null, pointerId: number): void {
-        if (!el || typeof el.setPointerCapture !== 'function' || pointerId === undefined) return;
-        try {
-            el.setPointerCapture(pointerId);
-        } catch {
-            // Ignore in synthetic test environments without active pointer IDs
-        }
     }
 
     private buildPayload(handleIndex: number, isTap: boolean): SliderChangePayload {

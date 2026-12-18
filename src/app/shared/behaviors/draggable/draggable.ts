@@ -3,21 +3,40 @@ import './draggable.scss';
 import { findDropTarget, type DroppableOptions } from '@behaviors/droppable/droppable';
 
 export interface DraggableOptions {
-    selector: string;
+    selector?: string;
+    target?: HTMLElement;
     constrainTo?: string;
     handle?: string;
     snapTo?: string;
-    onDragStart?: (el: HTMLElement) => void;
-    onDragMove?: (el: HTMLElement, x: number, y: number) => void;
-    onDragEnd?: (el: HTMLElement) => void;
+    threshold?: number;
+    applyTransform?: boolean;
+    ignoreInteractive?: boolean;
+    preventScroll?: boolean;
+    stopPropagation?: boolean;
+    shouldStart?: (event: PointerEvent) => boolean;
+    onDragStart?: (el: HTMLElement, event?: PointerEvent) => void;
+    onDragMove?: (el: HTMLElement, x: number, y: number, event?: PointerEvent) => void;
+    onDragEnd?: (el: HTMLElement, event?: PointerEvent, cancelled?: boolean) => void;
 }
 
 export function drag(options: DraggableOptions) {
-    const element = getElement(options.selector);
+    const element =
+        options.target instanceof HTMLElement
+            ? options.target
+            : options.selector
+              ? getElement(options.selector)
+              : null;
+
     if (!element) {
-        console.warn(`Drag behavior: Element with selector "${options.selector}" not found.`);
+        console.warn(`Drag behavior: Element with selector "${options.selector ?? 'unknown'}" not found.`);
         return { destroy: () => {} };
     }
+
+    const threshold = options.threshold ?? 3;
+    const applyTransform = options.applyTransform !== false;
+    const ignoreInteractive = options.ignoreInteractive !== false;
+    const preventScroll = options.preventScroll !== false;
+    const stopPropagation = options.stopPropagation === true;
 
     let isDragging = false;
     let startX = 0;
@@ -37,11 +56,12 @@ export function drag(options: DraggableOptions) {
 
     let currentDropTarget: { element: HTMLElement; options: DroppableOptions } | null = null;
     let activeHandle: HTMLElement | null = null;
+    let activePointerId: number | null = null;
+    let windowListenersAttached = false;
     let rafId: number | null = null;
-    const DRAG_THRESHOLD = 3;
 
-    // Helper to get current transform translation
     const getTransform = () => {
+        if (!applyTransform) return { x: 0, y: 0 };
         const style = window.getComputedStyle(element);
         if (!style.transform || style.transform === 'none') return { x: 0, y: 0 };
         try {
@@ -52,18 +72,75 @@ export function drag(options: DraggableOptions) {
         }
     };
 
+    const detachWindowListeners = () => {
+        if (!windowListenersAttached || typeof window === 'undefined') return;
+        window.removeEventListener('pointermove', onPointerMove, true);
+        window.removeEventListener('pointerup', onPointerUp, true);
+        window.removeEventListener('pointercancel', onPointerCancel, true);
+        window.removeEventListener('touchmove', onWindowTouchMove, true);
+        windowListenersAttached = false;
+    };
+
+    const attachWindowListeners = () => {
+        if (windowListenersAttached || typeof window === 'undefined') return;
+        window.addEventListener('pointermove', onPointerMove, true);
+        window.addEventListener('pointerup', onPointerUp, true);
+        window.addEventListener('pointercancel', onPointerCancel, true);
+        if (preventScroll) {
+            window.addEventListener('touchmove', onWindowTouchMove, { passive: false, capture: true });
+        }
+        windowListenersAttached = true;
+    };
+
+    const beginDragSession = (pointerEvent: PointerEvent) => {
+        isDragging = true;
+        startX = initialPointerX;
+        startY = initialPointerY;
+
+        try {
+            if (typeof element.setPointerCapture === 'function' && pointerEvent.pointerId !== undefined) {
+                element.setPointerCapture(pointerEvent.pointerId);
+            }
+        } catch {}
+
+        if (applyTransform) {
+            element.classList.add('is-dragging');
+            const elRect = element.getBoundingClientRect();
+            baseLeft = elRect.left - currentX;
+            baseTop = elRect.top - currentY;
+            baseWidth = elRect.width;
+            baseHeight = elRect.height;
+            initialScrollX = window.scrollX;
+            initialScrollY = window.scrollY;
+        }
+
+        options.onDragStart?.(element, pointerEvent);
+    };
+
+    const onWindowTouchMove = (e: TouchEvent) => {
+        if (!activeHandle && !isDragging) return;
+        if (preventScroll && e.cancelable) {
+            e.preventDefault();
+        }
+    };
+
     const onPointerDown = (e: PointerEvent) => {
-        if (e.button !== 0) return; // Only process main left-clicks
+        if (activePointerId !== null) return;
+        if (e.button !== undefined && e.button !== 0 && (!e.pointerType || e.pointerType === 'mouse')) {
+            return;
+        }
 
-        const target = e.target as HTMLElement;
+        const target = e.target as HTMLElement | null;
+        if (ignoreInteractive && target?.closest('button, input, textarea, a, select')) {
+            return;
+        }
 
-        // Prevent drag on interactive elements
-        if (target.closest('button, input, textarea, a, select')) {
+        if (options.shouldStart && !options.shouldStart(e)) {
             return;
         }
 
         if (options.handle) {
-            activeHandle = target.closest(options.handle) as HTMLElement | null;
+            activeHandle = (target?.closest(options.handle) as HTMLElement | null) ?? null;
             if (!activeHandle || (!element.contains(activeHandle) && activeHandle !== element)) {
                 activeHandle = null;
                 return;
@@ -72,52 +149,57 @@ export function drag(options: DraggableOptions) {
             activeHandle = element;
         }
 
+        if (stopPropagation) {
+            e.stopPropagation();
+        }
+
+        activePointerId = e.pointerId ?? 0;
         initialPointerX = e.clientX;
         initialPointerY = e.clientY;
 
         const { x, y } = getTransform();
         currentX = x;
         currentY = y;
+
+        attachWindowListeners();
+
+        if (threshold <= 0) {
+            if (preventScroll && e.cancelable) {
+                e.preventDefault();
+            }
+            beginDragSession(e);
+        }
     };
 
     const onPointerMove = (e: PointerEvent) => {
         if (!activeHandle && !isDragging) return;
+        if (activePointerId !== null && e.pointerId !== undefined && e.pointerId !== activePointerId) {
+            return;
+        }
 
         if (!isDragging) {
             const dx = Math.abs(e.clientX - initialPointerX);
             const dy = Math.abs(e.clientY - initialPointerY);
 
-            if (dx > DRAG_THRESHOLD || dy > DRAG_THRESHOLD) {
-                isDragging = true;
-                startX = initialPointerX;
-                startY = initialPointerY;
-
-                try {
-                    element.setPointerCapture(e.pointerId);
-                } catch {}
-
-                element.classList.add('is-dragging');
-
-                // Capture initial un-transformed layout geometry
-                const elRect = element.getBoundingClientRect();
-                baseLeft = elRect.left - currentX;
-                baseTop = elRect.top - currentY;
-                baseWidth = elRect.width;
-                baseHeight = elRect.height;
-                initialScrollX = window.scrollX;
-                initialScrollY = window.scrollY;
-
-                options.onDragStart?.(element);
+            if (dx > threshold || dy > threshold) {
+                beginDragSession(e);
             } else {
                 return;
             }
         }
 
-        // Compute mouse-driven translation
+        if (preventScroll && e.cancelable) {
+            e.preventDefault();
+        }
+
         let nextX = currentX + (e.clientX - startX);
         let nextY = currentY + (e.clientY - startY);
 
-        // Account for any viewport scroll during the drag gesture
+        if (!applyTransform) {
+            options.onDragMove?.(element, nextX, nextY, e);
+            return;
+        }
+
         const scrollDeltaX = window.scrollX - initialScrollX;
         const scrollDeltaY = window.scrollY - initialScrollY;
         const currentBaseLeft = baseLeft - scrollDeltaX;
@@ -156,11 +238,11 @@ export function drag(options: DraggableOptions) {
             element.classList.remove('snap-hit');
         }
 
-        // Container boundary constraints (if constrained to a container)
+        // Container boundary constraints
         const container = options.constrainTo
-            ? (options.constrainTo === 'parent'
+            ? options.constrainTo === 'parent'
                 ? element.parentElement
-                : (getElement(options.constrainTo) || (element.closest(options.constrainTo) as HTMLElement | null)))
+                : getElement(options.constrainTo) || (element.closest(options.constrainTo) as HTMLElement | null)
             : null;
 
         if (container && container !== document.body) {
@@ -178,9 +260,8 @@ export function drag(options: DraggableOptions) {
             }
         }
 
-        options.onDragMove?.(element, nextX, nextY);
+        options.onDragMove?.(element, nextX, nextY, e);
 
-        // Hardware-accelerated transform update via requestAnimationFrame
         if (rafId) cancelAnimationFrame(rafId);
         rafId = requestAnimationFrame(() => {
             element.style.transform = `translate3d(${nextX}px, ${nextY}px, 0px)`;
@@ -188,9 +269,16 @@ export function drag(options: DraggableOptions) {
         });
     };
 
-    const onPointerUp = (e: PointerEvent) => {
+    const finishDrag = (e: PointerEvent, cancelled: boolean) => {
+        if (activePointerId !== null && e.pointerId !== undefined && e.pointerId !== activePointerId) {
+            return;
+        }
+
+        detachWindowListeners();
+
         if (!isDragging) {
             activeHandle = null;
+            activePointerId = null;
             return;
         }
 
@@ -199,46 +287,57 @@ export function drag(options: DraggableOptions) {
             rafId = null;
         }
 
-        options.onDragEnd?.(element);
-
+        const capturedId = activePointerId;
         isDragging = false;
-        if (element.hasPointerCapture(e.pointerId)) {
+        activeHandle = null;
+        activePointerId = null;
+
+        if (capturedId !== null && typeof element.hasPointerCapture === 'function') {
             try {
-                element.releasePointerCapture(e.pointerId);
+                if (element.hasPointerCapture(capturedId)) {
+                    element.releasePointerCapture(capturedId);
+                }
             } catch {}
         }
 
-        // Handle Drop callback
-        if (currentDropTarget) {
-            const hoverClass = currentDropTarget.options.hoverClass || 'droppable-hover';
-            currentDropTarget.element.classList.remove(hoverClass);
-            currentDropTarget.options.onDrop?.(element);
-            currentDropTarget = null;
+        if (applyTransform) {
+            if (currentDropTarget) {
+                const hoverClass = currentDropTarget.options.hoverClass || 'droppable-hover';
+                currentDropTarget.element.classList.remove(hoverClass);
+                if (!cancelled) {
+                    currentDropTarget.options.onDrop?.(element);
+                }
+                currentDropTarget = null;
+            }
+            element.classList.remove('is-dragging', 'snap-hit');
         }
 
-        element.classList.remove('is-dragging', 'snap-hit');
-        activeHandle = null;
+        options.onDragEnd?.(element, e, cancelled);
     };
 
-    element.addEventListener('pointerdown', onPointerDown);
-    element.addEventListener('pointermove', onPointerMove);
-    element.addEventListener('pointerup', onPointerUp);
-    element.addEventListener('pointercancel', onPointerUp);
+    const onPointerUp = (e: PointerEvent) => finishDrag(e, false);
+    const onPointerCancel = (e: PointerEvent) => finishDrag(e, true);
 
-    // Initial setup
-    element.classList.add('draggable-target');
+    element.addEventListener('pointerdown', onPointerDown);
+
+    if (applyTransform) {
+        element.classList.add('draggable-target');
+    }
 
     return {
         destroy: () => {
             isDragging = false;
-            if (rafId) cancelAnimationFrame(rafId);
-
+            activeHandle = null;
+            activePointerId = null;
+            if (rafId) {
+                cancelAnimationFrame(rafId);
+                rafId = null;
+            }
+            detachWindowListeners();
             element.removeEventListener('pointerdown', onPointerDown);
-            element.removeEventListener('pointermove', onPointerMove);
-            element.removeEventListener('pointerup', onPointerUp);
-            element.removeEventListener('pointercancel', onPointerUp);
-
-            element.classList.remove('draggable-target', 'is-dragging', 'snap-hit');
+            if (applyTransform) {
+                element.classList.remove('draggable-target', 'is-dragging', 'snap-hit');
+            }
         },
     };
 }

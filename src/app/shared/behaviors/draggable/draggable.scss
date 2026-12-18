@@ -8,7 +8,7 @@
     }
 }
 
-.is-dragging {
+.draggable-target.is-dragging {
     z-index: 1000 !important;
     user-select: none !important;
     cursor: var(--cursor-grabbing, grabbing) !important;

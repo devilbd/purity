@@ -3,6 +3,8 @@ import { Component } from './component';
 import { Injectable, inject, container } from './di';
 import { signal, computed, effect } from './core';
 import { getComponentsInspection, getServicesInspection, inspectPurityApp, createDevTools } from './devtools';
+import '@components/slider/slider.component';
+import type { SliderComponent } from '@components/slider/slider.component';
 
 @Injectable('TestLoggerService')
 class TestLoggerService {
@@ -98,7 +100,7 @@ describe('Purity DevTools Inspector', () => {
         const snapshot = inspectPurityApp();
         expect(snapshot.detected).toBe(true);
         expect(snapshot.framework).toBe('Purity');
-        expect(snapshot.version).toBe('2.1.2');
+        expect(snapshot.version).toBe('2.1.3');
         expect(Array.isArray(snapshot.components)).toBe(true);
         expect(Array.isArray(snapshot.services)).toBe(true);
     });
@@ -130,7 +132,7 @@ describe('Purity DevTools Inspector', () => {
             environment: {
                 production: true,
                 enableDebugTools: false,
-                version: '2.1.2',
+                version: '2.1.3',
             },
         };
 
@@ -146,5 +148,59 @@ describe('Purity DevTools Inspector', () => {
         } finally {
             (window as any).__PURITY_APP__ = prevApp;
         }
+    });
+
+    it('should not self-subscribe or overflow stack when DevTools hooks read computed internalSignal during set()', () => {
+        const base = signal(10);
+        const derivedArray = computed(() => [base(), base() * 2]);
+        const internalSig = (derivedArray as any).__internalSignal;
+        const origInternalSet = internalSig.set;
+
+        // Simulate browser extension inspector hooking internalSignal.set and reading internalSig()
+        internalSig.set = function (nextVal: unknown) {
+            const prevVal = internalSig();
+            if (Object.is(prevVal, nextVal)) return;
+            return origInternalSet.call(this, nextVal);
+        };
+
+        const seen: number[][] = [];
+        effect(() => {
+            seen.push(derivedArray());
+        });
+
+        expect(() => {
+            base.set(20);
+            base.set(30);
+            base.set(45);
+        }).not.toThrow();
+
+        expect(derivedArray()).toEqual([45, 90]);
+        expect(seen).toEqual([
+            [10, 20],
+            [20, 40],
+            [30, 60],
+            [45, 90],
+        ]);
+        // compEffect must never be subscribed to its own internalSignal
+        expect(internalSig.subscriptions.size).toBe(1);
+
+        // Verify <slider-component> connectSegments computed also works cleanly under the same hook
+        const sliderEl = document.createElement('slider-component');
+        document.body.appendChild(sliderEl);
+        const slider = sliderEl as unknown as SliderComponent;
+        const segInternal = (slider.connectSegments as any).__internalSignal;
+        const origSegSet = segInternal.set;
+        segInternal.set = function (nextVal: unknown) {
+            const prev = segInternal();
+            if (Object.is(prev, nextVal)) return;
+            return origSegSet.call(this, nextVal);
+        };
+
+        expect(() => {
+            slider.set(25);
+            slider.set(60);
+        }).not.toThrow();
+        expect(slider.value()).toBe(60);
+        sliderEl.remove();
     });
 });
