@@ -10,7 +10,8 @@
 - **Custom Directives**: Attribute-level reactivity and DOM augmentation with `@Directive` and `BaseDirective`.
 - **Decoupled Form Validation**: Form and field validation engine with `@Validator` and `BaseValidator` utilizing CSS state classes and automatic submit button state management.
 - **Transform Pipes**: Data transformation and formatting engine with `@Pipe` and `BasePipe`, supporting static arguments as well as dynamic reactive signal parameters in templates.
-- **Composable Behaviors**: Modular interaction helpers (e.g. pointer-based drag & droppable with GPU acceleration, boundary constraints, and snap support) that attach seamlessly without inheritance.
+- **Composable Behaviors**: Modular interaction helpers (e.g. pointer-based `drag`, `droppable`, and `resizable` with GPU acceleration, boundary constraints, priority-ranked drop-zone detection, and snap support) that attach seamlessly without inheritance.
+- **Multi-Panel Docking Grid Layout (`<grid-layout>`)**: Native split-pane tab manager and docking workspace (`GridLayoutComponent` + `GridLayoutHubService`) built exclusively on Purity's reactive tree engine, signals, `drag()`, `droppable()`, and `resizable()` with live DOM panel preservation, dual `'floating'` / `'window'` popouts, external drag sources, and Adwaita Dark/Light theming.
 - **SEO & Head Metadata Engine**: Full SEO subsystem with `SeoService` & `MetaService`, dynamic title/description, canonical link tags, robots directives, OpenGraph, Twitter Cards, Schema.org JSON-LD structured data, crawler-friendly noscript fallbacks, XML sitemaps, and automated Router synchronization.
 - **GNOME 50 Design System, Modular SCSS Theming & KDE Plasma Breeze Cursors**: All Purity UI design, components, widgets, buttons, inputs, dropdowns, and layouts strictly adhere to **GNOME 50 Adwaita** design standards (translucent glassmorphism, refined corner radii, subtle specular borders, GNOME cubic bezier animations, and full KDE Plasma Breeze cursor tokens with a 23-frame animated progress cursor engine) with Dark (baseline default) and Light themes, `ThemeService`, `localStorage` persistence, and OS preference detection.
 - **Zero Heavy Runtime Dependencies**: Pure TypeScript and Web APIs bundled with Vite.
@@ -102,6 +103,7 @@ purity/
         │   ├── footer/          # <footer-component> application footer with live framework telemetry
         │   ├── forms-validation/ # <forms-validation> sample form component with submit validation
         │   ├── for-sample/      # <for-sample> demonstrating structural for array repeater
+        │   ├── grid-layout-sample/ # <grid-layout-sample> interactive multi-panel docking workspace showcase
         │   ├── header/          # <header-component> navigation bar with logo and theme toggle
         │   ├── http-sample/     # <http-sample> clean HTTP client showcase consuming centralized interceptors
         │   ├── if-sample/       # <if-sample> demonstrating structural conditional directives (if, else-if, else)
@@ -133,6 +135,7 @@ purity/
             │   └── analogue-clock/ # <analogue-clock> 2D Canvas analogue clock widget
             └── components/      # Reusable UI Web Components
                 ├── date-time-picker/ # <date-time-picker> reactive date & time picker component with body teleportation
+                ├── grid-layout/ # <grid-layout> native multi-panel docking workspace, splitters & GridLayoutHubService
                 ├── loader/      # <loader-component> reactive HTTP request loader with glassmorphism & show/hide methods
                 ├── modal/       # <modal-view> dialog component with open/close/maximize & z-index: 1000
                 ├── navigation-menu/ # <navigation-menu> draggable floating radial navigation menu
@@ -756,19 +759,25 @@ bootstrapApplication(RootComponent, options)
 Behaviors enhance DOM elements without requiring complex inheritance trees:
 
 * **Draggable (`drag`)**:
-  - Pointer event capture with movement threshold (`DRAG_THRESHOLD = 3px`).
-  - Container boundary constraints (`constrainTo`).
-  - Handle selector support (`handle`).
+  - Pointer event capture with movement threshold (`DRAG_THRESHOLD = 3px`, configurable `threshold`).
+  - Container boundary constraints (`constrainTo`) and `applyTransform: false` + `detectDropTargets: true` for virtual proxy/splitter/tab dragging.
+  - Handle selector support (`handle`) and `ignoreInteractive` filtering.
   - Drop target integration & center snapping (`snapTo`).
   - GPU-accelerated transforms (`translate3d`) with zero transition drag lag.
   - Smooth animation frame scheduling via `requestAnimationFrame`.
   - Returns `{ destroy() }` for clean teardown.
 
 * **Droppable (`droppable`)**:
-  - Registers elements as valid drop zones with selector filtering (`accepts`).
-  - Fast geometric bounding box collision detection without DOM layout thrashing.
-  - Automatic hover detection (`hoverClass`, `onEnter`, `onLeave`, `onDrop`).
+  - Registers elements as valid drop zones via `selector` or direct `target?: HTMLElement` with string or predicate `accepts` filtering.
+  - Priority-ranked (`priority`) and deepest-nested bounding box collision detection without DOM layout thrashing.
+  - Automatic hover detection (`hoverClass`, `onEnter`, `onOver`, `onLeave`, `onDrop`) delivering live `(draggedEl, x, y, event)` coordinates.
   - Returns `{ destroy() }` for unregistering.
+
+* **Multi-Panel Docking Grid Layout (`<grid-layout>` & `GridLayoutHubService`)**:
+  - Hierarchical layout tree (`root`, `row`, `column`, `stack`, `component`) with implicit stack wrapping, empty-container pruning, and single-child collapsing.
+  - Powered directly by Purity's `drag()` (tabs, headers, splitters, `createDragSource`), `droppable()` (header strips, 5-zone stack bodies, far outer root edges), and `resizable()` (floating popouts and optional `resizableContainer`).
+  - Preserves live panel DOM nodes in `panelHosts` across splits, tab merges, reordering, and maximize/restore.
+  - Exposes `GridLayoutHubService` (`@Injectable('GridLayoutHubService')`) for signal-backed cross-panel, cross-grid, and popout state synchronization, plus `toConfig()`, `loadLayout()`, `minifyConfig()`, and `unminifyConfig()`.
 
 ---
 

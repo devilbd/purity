@@ -1,6 +1,6 @@
 import { getElement } from '@purity/core';
 import './draggable.scss';
-import { findDropTarget, type DroppableOptions } from '@behaviors/droppable/droppable';
+import { findDropTarget, type DroppableRecord } from '@behaviors/droppable/droppable';
 
 export interface DraggableOptions {
     selector?: string;
@@ -10,6 +10,7 @@ export interface DraggableOptions {
     snapTo?: string;
     threshold?: number;
     applyTransform?: boolean;
+    detectDropTargets?: boolean;
     ignoreInteractive?: boolean;
     preventScroll?: boolean;
     stopPropagation?: boolean;
@@ -34,6 +35,7 @@ export function drag(options: DraggableOptions) {
 
     const threshold = options.threshold ?? 3;
     const applyTransform = options.applyTransform !== false;
+    const detectDropTargets = options.detectDropTargets ?? applyTransform;
     const ignoreInteractive = options.ignoreInteractive !== false;
     const preventScroll = options.preventScroll !== false;
     const stopPropagation = options.stopPropagation === true;
@@ -54,7 +56,7 @@ export function drag(options: DraggableOptions) {
     let initialScrollX = 0;
     let initialScrollY = 0;
 
-    let currentDropTarget: { element: HTMLElement; options: DroppableOptions } | null = null;
+    let currentDropTarget: DroppableRecord | null = null;
     let activeHandle: HTMLElement | null = null;
     let activePointerId: number | null = null;
     let windowListenersAttached = false;
@@ -195,6 +197,26 @@ export function drag(options: DraggableOptions) {
         let nextX = currentX + (e.clientX - startX);
         let nextY = currentY + (e.clientY - startY);
 
+        if (detectDropTargets) {
+            const dropTarget = findDropTarget(e.clientX, e.clientY, element);
+            if (dropTarget !== currentDropTarget) {
+                if (currentDropTarget) {
+                    const prevHover = currentDropTarget.options.hoverClass || 'droppable-hover';
+                    currentDropTarget.element.classList.remove(prevHover);
+                    currentDropTarget.options.onLeave?.(element, e.clientX, e.clientY, e);
+                }
+                if (dropTarget) {
+                    const newHover = dropTarget.options.hoverClass || 'droppable-hover';
+                    dropTarget.element.classList.add(newHover);
+                    dropTarget.options.onEnter?.(element, e.clientX, e.clientY, e);
+                }
+                currentDropTarget = dropTarget;
+            }
+            if (currentDropTarget) {
+                currentDropTarget.options.onOver?.(element, e.clientX, e.clientY, e);
+            }
+        }
+
         if (!applyTransform) {
             options.onDragMove?.(element, nextX, nextY, e);
             return;
@@ -204,22 +226,6 @@ export function drag(options: DraggableOptions) {
         const scrollDeltaY = window.scrollY - initialScrollY;
         const currentBaseLeft = baseLeft - scrollDeltaX;
         const currentBaseTop = baseTop - scrollDeltaY;
-
-        // Handle Droppable target detection
-        const dropTarget = findDropTarget(e.clientX, e.clientY, element);
-        if (dropTarget !== currentDropTarget) {
-            if (currentDropTarget) {
-                const prevHover = currentDropTarget.options.hoverClass || 'droppable-hover';
-                currentDropTarget.element.classList.remove(prevHover);
-                currentDropTarget.options.onLeave?.(element);
-            }
-            if (dropTarget) {
-                const newHover = dropTarget.options.hoverClass || 'droppable-hover';
-                dropTarget.element.classList.add(newHover);
-                dropTarget.options.onEnter?.(element);
-            }
-            currentDropTarget = dropTarget;
-        }
 
         // Snap to drop target center (if current drop target matches snapTo selector)
         if (options.snapTo && currentDropTarget?.element.matches(options.snapTo)) {
@@ -300,15 +306,18 @@ export function drag(options: DraggableOptions) {
             } catch {}
         }
 
-        if (applyTransform) {
-            if (currentDropTarget) {
-                const hoverClass = currentDropTarget.options.hoverClass || 'droppable-hover';
-                currentDropTarget.element.classList.remove(hoverClass);
-                if (!cancelled) {
-                    currentDropTarget.options.onDrop?.(element);
-                }
-                currentDropTarget = null;
+        if (currentDropTarget) {
+            const hoverClass = currentDropTarget.options.hoverClass || 'droppable-hover';
+            currentDropTarget.element.classList.remove(hoverClass);
+            if (!cancelled) {
+                currentDropTarget.options.onDrop?.(element, e.clientX, e.clientY, e);
+            } else {
+                currentDropTarget.options.onLeave?.(element, e.clientX, e.clientY, e);
             }
+            currentDropTarget = null;
+        }
+
+        if (applyTransform) {
             element.classList.remove('is-dragging', 'snap-hit');
         }
 
@@ -329,6 +338,12 @@ export function drag(options: DraggableOptions) {
             isDragging = false;
             activeHandle = null;
             activePointerId = null;
+            if (currentDropTarget) {
+                const hoverClass = currentDropTarget.options.hoverClass || 'droppable-hover';
+                currentDropTarget.element.classList.remove(hoverClass);
+                currentDropTarget.options.onLeave?.(element);
+                currentDropTarget = null;
+            }
             if (rafId) {
                 cancelAnimationFrame(rafId);
                 rafId = null;

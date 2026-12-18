@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { drag } from './draggable';
+import { droppable } from '@behaviors/droppable/droppable';
 
 function dispatchPointer(
     target: EventTarget,
@@ -99,5 +100,73 @@ describe('drag behavior', () => {
         const touchEvt = new Event('touchmove', { bubbles: true, cancelable: true });
         window.dispatchEvent(touchEvt);
         expect(touchEvt.defaultPrevented).toBe(false);
+    });
+
+    it('runs drop target detection (onEnter, onOver, onLeave, onDrop) when applyTransform is false and detectDropTargets is true', () => {
+        const dropEl = document.createElement('div');
+        document.body.appendChild(dropEl);
+        dropEl.getBoundingClientRect = () =>
+            ({
+                left: 100,
+                top: 100,
+                right: 250,
+                bottom: 250,
+                width: 150,
+                height: 150,
+                x: 100,
+                y: 100,
+                toJSON: () => ({}),
+            }) as DOMRect;
+
+        const onEnter = vi.fn();
+        const onOver = vi.fn();
+        const onLeave = vi.fn();
+        const onDrop = vi.fn();
+
+        const dropHandle = droppable({
+            target: dropEl,
+            hoverClass: 'gl-drop-hover',
+            onEnter,
+            onOver,
+            onLeave,
+            onDrop,
+        });
+
+        const dragHandle = drag({
+            target: el,
+            threshold: 0,
+            applyTransform: false,
+            detectDropTargets: true,
+        });
+
+        dispatchPointer(el, 'pointerdown', { clientX: 10, clientY: 10, pointerId: 7 });
+        dispatchPointer(window, 'pointermove', { clientX: 120, clientY: 130, pointerId: 7 });
+        expect(onEnter).toHaveBeenCalledTimes(1);
+        expect(onEnter.mock.calls[0][1]).toBe(120);
+        expect(onEnter.mock.calls[0][2]).toBe(130);
+        expect(onOver).toHaveBeenCalledWith(el, 120, 130, expect.any(Event));
+        expect(dropEl.classList.contains('gl-drop-hover')).toBe(true);
+        expect(el.style.transform).toBe('');
+
+        dispatchPointer(window, 'pointermove', { clientX: 150, clientY: 160, pointerId: 7 });
+        expect(onOver).toHaveBeenCalledTimes(2);
+
+        dispatchPointer(window, 'pointerup', { clientX: 150, clientY: 160, pointerId: 7 });
+        expect(onDrop).toHaveBeenCalledTimes(1);
+        expect(onDrop.mock.calls[0][1]).toBe(150);
+        expect(onDrop.mock.calls[0][2]).toBe(160);
+        expect(dropEl.classList.contains('gl-drop-hover')).toBe(false);
+
+        // Cancel cleanup calls onLeave and clears hoverClass
+        dispatchPointer(el, 'pointerdown', { clientX: 10, clientY: 10, pointerId: 8 });
+        dispatchPointer(window, 'pointermove', { clientX: 120, clientY: 130, pointerId: 8 });
+        expect(dropEl.classList.contains('gl-drop-hover')).toBe(true);
+        dispatchPointer(window, 'pointercancel', { clientX: 120, clientY: 130, pointerId: 8 });
+        expect(onLeave).toHaveBeenCalledTimes(1);
+        expect(dropEl.classList.contains('gl-drop-hover')).toBe(false);
+
+        dragHandle.destroy();
+        dropHandle.destroy();
+        dropEl.remove();
     });
 });

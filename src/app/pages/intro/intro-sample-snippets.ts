@@ -3809,6 +3809,131 @@ describe('Slider & Progressbar Playground Spec', () => {
     });
 });`,
     },
+    'grid-layout': {
+        id: 'grid-layout',
+        title: '🪟 Multi-Panel Docking Grid Layout (<grid-layout>)',
+        ts: `import { Component, ViewChild, signal } from '@purity/core';
+import '@components/grid-layout/grid-layout.component';
+import { GridLayoutComponent } from '@components/grid-layout/grid-layout.component';
+
+@Component({
+    selector: 'playground-demo',
+    templateUrl: './template.html',
+})
+export class PlaygroundDemoComponent {
+    @ViewChild('#intro-grid')
+    public grid?: GridLayoutComponent | null;
+
+    public status = signal('Drag tabs, splitters, or toggle maximize');
+
+    protected onInit(): void {
+        if (!this.grid) return;
+
+        this.grid.registerComponent('notes', (container, state) => {
+            const box = document.createElement('div');
+            box.className = 'gl-panel-pad';
+            const area = document.createElement('textarea');
+            area.className = 'input-primary';
+            area.value = String(state.text ?? 'Live panel DOM stays intact across splits!');
+            area.oninput = () => container.extendState({ text: area.value });
+            box.appendChild(area);
+            return box;
+        });
+
+        this.grid.loadLayout({
+            settings: { reorderEnabled: true, selectionEnabled: true, showPopoutIcon: true },
+            content: [
+                {
+                    type: 'row',
+                    content: [
+                        { type: 'component', componentName: 'notes', title: 'Scratchpad', width: 45 },
+                        {
+                            type: 'column',
+                            width: 55,
+                            content: [
+                                { type: 'component', componentTag: 'analogue-clock', title: 'Clock', height: 55 },
+                                { type: 'component', componentTag: 'slider-component', title: 'Gain', height: 45 },
+                            ],
+                        },
+                    ],
+                },
+            ],
+        });
+    }
+
+    public addPanel(): void {
+        this.grid?.addItem({
+            type: 'component',
+            componentName: 'notes',
+            title: 'Extra Tab',
+        });
+        this.status.set(\`Added panel (total: \${this.grid?.panelCount() ?? 0})\`);
+    }
+
+    public toggleMax(): void {
+        this.grid?.toggleMaximize();
+        this.status.set(this.grid?.isMaximized() ? 'Maximized stack' : 'Restored workspace');
+    }
+}`,
+        html: `<div class="sample-card window">
+    <div class="header-row">
+        <h3>🪟 Multi-Panel Docking Grid Layout</h3>
+        <div class="actions">
+            <button type="button" class="button-primary" onclick="addPanel()">➕ Add Panel</button>
+            <button type="button" class="button-secondary" onclick="toggleMax()">⤢ Maximize</button>
+        </div>
+    </div>
+
+    <div class="grid-wrap">
+        <grid-layout id="intro-grid"></grid-layout>
+    </div>
+
+    <div class="status-bar">{{status()}}</div>
+</div>`,
+        scss: `@use '@styles' as *;
+
+.sample-card {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 20px;
+    background: var(--gnome-surface);
+    border: 1px solid var(--gnome-border);
+    border-radius: var(--radius-window, 16px);
+
+    .header-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        h3 { margin: 0; font-size: 1.15rem; }
+        .actions { display: flex; gap: 8px; }
+    }
+
+    .grid-wrap {
+        height: 420px;
+        width: 100%;
+    }
+
+    .status-bar {
+        font-size: 12px;
+        color: var(--text-secondary);
+    }
+}`,
+        spec: `import { describe, it, expect, beforeEach } from 'vitest';
+
+describe('GridLayout Intro Snippet Spec', () => {
+    let component: PlaygroundDemoComponent;
+
+    beforeEach(() => {
+        component = new PlaygroundDemoComponent();
+    });
+
+    it('should initialize default status signal', () => {
+        expect(component.status()).toContain('Drag tabs');
+    });
+});`,
+    },
 };
 
 export function getIntroSampleSnippet(sampleId: string): IntroSampleSnippet | null {

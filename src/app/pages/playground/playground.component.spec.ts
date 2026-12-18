@@ -154,4 +154,28 @@ describe('PlaygroundComponent - Preset Persistence & Uniqueness', () => {
         expect(results?.status).toBe('passed');
         expect(results?.passedCount).toBeGreaterThanOrEqual(3);
     });
+
+    it('should register the built-in grid-layout preset, protect it, and expose GridLayoutComponent in sandbox', async () => {
+        const gridPreset = PLAYGROUND_PRESETS.find((p) => p.id === 'grid-layout');
+        expect(gridPreset).toBeDefined();
+        expect(gridPreset?.name).toBe('🪟 Grid Layout');
+        expect(gridPreset?.ts).toContain('GridLayoutComponent');
+        expect(gridPreset?.html).toContain('<grid-layout');
+        expect(gridPreset?.spec).toBeDefined();
+
+        playground.onPresetSelect('grid-layout');
+        expect(playground.selectedPresetId()).toBe('grid-layout');
+        expect(playground.isCustomSelected).toBe(false);
+
+        const prevCount = playground.savedPresets().length;
+        promptMock.mockReturnValue('grid-layout');
+        playground.onSaveSnippet();
+        expect(playground.savedPresets().length).toBe(prevCount);
+
+        await playground.runTests();
+        const results = playground.testResults();
+        expect(results).not.toBeNull();
+        expect(results?.status).toBe('passed');
+        expect(results?.passedCount).toBeGreaterThanOrEqual(2);
+    });
 });

@@ -20,6 +20,7 @@ import '@pages/switch-button-sample/switch-button-sample.component';
 import '@pages/expander-sample/expander-sample.component';
 import '@pages/resizable-sample/resizable-sample.component';
 import '@pages/slider-sample/slider-sample.component';
+import '@pages/grid-layout-sample/grid-layout-sample.component';
 import '@components/loader/loader.component';
 
 @Component({

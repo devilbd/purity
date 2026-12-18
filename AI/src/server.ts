@@ -98,7 +98,7 @@ export function createPurityMcpServer(): McpServer {
   // Tool 5: purity_lookup_component
   server.tool(
     'purity_lookup_component',
-    'Looks up reusable UI Web Components and widgets in Purity (switch-button, slider-component, modal-view, expander, popover, date-time-picker, loader, navigation-menu, profile-avatar, radial-context-menu, analogue-clock) with signatures, methods, signals, and copy-paste examples',
+    'Looks up reusable UI Web Components and widgets in Purity (switch-button, slider-component, grid-layout, modal-view, expander, popover, date-time-picker, loader, navigation-menu, profile-avatar, radial-context-menu, analogue-clock) with signatures, methods, signals, and copy-paste examples',
     lookupComponentSchema,
     async (params) => {
       const result = await handleLookupComponent(params);

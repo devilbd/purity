@@ -1,0 +1,89 @@
+<div class="grid-layout-sample-window window">
+    <div class="sample-header">
+        <span class="sample-badge">Docking Workspace &amp; Split-Pane Engine</span>
+        <h3>Multi-Panel Docking Grid Layout (<code>&lt;grid-layout&gt;</code>)</h3>
+        <p class="sample-description">
+            100% native Purity Web Component built on signals, <code>drag()</code>, <code>droppable()</code>,
+            <code>resizable()</code>, and <code>GridLayoutHubService</code>. Drag tabs to reorder, drag headers or
+            external palette cards onto any edge or center zone to dock, resize splitters, pop out floating windows,
+            or minify &amp; persist layouts.
+        </p>
+    </div>
+
+    <div class="gl-sample-toolbar">
+        <div class="toolbar-group">
+            <span class="toolbar-label">Presets</span>
+            <button type="button" class="button-secondary" onclick="applyPreset('ide')">IDE Workspace</button>
+            <button type="button" class="button-secondary" onclick="applyPreset('analytics')">Analytics 2×2</button>
+            <button type="button" class="button-secondary" onclick="applyPreset('splitters')">Splitter-Only</button>
+        </div>
+
+        <div class="toolbar-group">
+            <span class="toolbar-label">Layout</span>
+            <button type="button" class="button-secondary" onclick="toggleHeaders()">
+                {{headersEnabled() ? 'Hide Headers' : 'Show Headers'}}
+            </button>
+            <button type="button" class="button-secondary" onclick="cycleHeaderPosition()">
+                Header: {{headerPosition()}}
+            </button>
+            <button type="button" class="button-secondary" onclick="toggleResizableContainer()">
+                {{isResizableContainer() ? 'Fixed Stage' : 'Resizable Container'}}
+            </button>
+        </div>
+
+        <div class="toolbar-group">
+            <span class="toolbar-label">Persistence</span>
+            <button type="button" class="button-primary" onclick="saveLayout()">Save</button>
+            <button type="button" class="button-secondary" onclick="restoreLayout()">Restore</button>
+            <button type="button" class="button-secondary" onclick="toggleJsonDrawer()">
+                {{showJsonDrawer() ? 'Hide JSON' : 'JSON / Minify'}}
+            </button>
+        </div>
+    </div>
+
+    <div class="gl-sample-workspace-row">
+        <aside class="gl-sample-palette">
+            <h4 class="palette-title">Widget Palette</h4>
+            <p class="palette-hint">
+                Drag any card below into the grid using <code>createDragSource()</code> to spawn and dock a live panel.
+            </p>
+
+            <div id="palette-scratchpad" class="gl-palette-item" role="button" tabindex="0">
+                <span>📝 Scratchpad</span>
+                <span class="palette-badge">Factory</span>
+            </div>
+
+            <div id="palette-clock" class="gl-palette-item" role="button" tabindex="0">
+                <span>🕒 World Clock</span>
+                <span class="palette-badge">Widget</span>
+            </div>
+
+            <div id="palette-slider" class="gl-palette-item" role="button" tabindex="0">
+                <span>🎚️ Audio Slider</span>
+                <span class="palette-badge">UI</span>
+            </div>
+
+            <div id="palette-switch" class="gl-palette-item" role="button" tabindex="0">
+                <span>🎛️ Toggle Switch</span>
+                <span class="palette-badge">UI</span>
+            </div>
+        </aside>
+
+        <div class="gl-sample-stage-wrap">
+            <grid-layout id="sample-grid-layout"></grid-layout>
+        </div>
+    </div>
+
+    <div class="gl-sample-telemetry">
+        <div class="telemetry-pills">
+            <span class="telemetry-pill">Preset: <strong>{{activePreset()}}</strong></span>
+            <span class="telemetry-pill">Stacks: <strong>{{stackCount()}}</strong></span>
+            <span class="telemetry-pill">Panels: <strong>{{panelCount()}}</strong></span>
+            <span class="telemetry-pill">Popouts: <strong>{{popoutCount()}}</strong></span>
+            <span class="telemetry-pill">Selected: <strong>{{selectedLabel()}}</strong></span>
+        </div>
+        <span>{{statusMessage()}}</span>
+    </div>
+
+    <div if="showJsonDrawer()" class="gl-sample-json-drawer">{{jsonPreviewText()}}</div>
+</div>

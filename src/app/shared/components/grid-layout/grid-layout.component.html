@@ -1,0 +1,29 @@
+<div
+    class="gl-stage"
+    onclick="onStageClick($event)"
+    onauxclick="onStageAuxClick($event)"
+    onkeydown="onStageKeydown($event)"
+>
+    <div class="gl-declarative-slot" hidden><slot></slot></div>
+    <div class="gl-tree-host"></div>
+
+    <div class="gl-drop-indicator" aria-hidden="true">
+        <div class="gl-drop-indicator-inner"></div>
+    </div>
+
+    <div class="gl-drag-proxy" aria-hidden="true">
+        <div class="gl-drag-proxy-header">
+            <span class="gl-drag-proxy-title"></span>
+        </div>
+        <div class="gl-drag-proxy-body">Drop onto a zone or edge to dock</div>
+    </div>
+
+    <div class="gl-floating-layer"></div>
+
+    <div class="gl-overflow-portal" role="menu" aria-label="Additional tabs"></div>
+
+    <div class="gl-empty-state">
+        <strong>Empty Workspace</strong>
+        <span>Drag a widget here or load a layout configuration to begin.</span>
+    </div>
+</div>

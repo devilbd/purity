@@ -468,5 +468,90 @@ export class AudioMixerComponent {
     this.volumeSlider?.stepUp();
   }
 }`
+  },
+  {
+    name: 'GridLayoutComponent',
+    selector: 'grid-layout',
+    description: 'Native multi-panel docking workspace and split-pane tab manager powered by Purity signals, drag(), droppable(), resizable(), and GridLayoutHubService.',
+    category: 'layout',
+    inputs: [
+      { name: 'has-headers', type: 'boolean | string', description: 'Show or hide stack tab headers', default: 'true' },
+      { name: 'header-position', type: '"top" | "bottom" | "left" | "right"', description: 'Placement of stack tab bars', default: '"top"' },
+      { name: 'reorder-enabled', type: 'boolean | string', description: 'Allow dragging tabs and stack headers to reorder or dock', default: 'true' },
+      { name: 'selection-enabled', type: 'boolean | string', description: 'Enable stack/item active selection ring', default: 'false' },
+      { name: 'popout-mode', type: '"auto" | "floating" | "window"', description: 'Popout behavior for detached panels', default: '"auto"' },
+      { name: 'responsive-mode', type: '"none" | "always" | "onload"', description: 'Responsive vertical stacking behavior below breakpoint', default: '"onload"' },
+      { name: 'responsive-breakpoint', type: 'number', description: 'Viewport width threshold in px for responsive stacking', default: '640' },
+      { name: 'resizable-container', type: 'boolean | string', description: 'Enable Purity resizable() handles on the outer grid stage', default: 'false' }
+    ],
+    signals: [
+      { name: 'root', type: 'Signal<GridLayoutNode | null>', description: 'Normalized layout tree root signal' },
+      { name: 'settings', type: 'Signal<Required<GridLayoutSettings>>', description: 'Reactive workspace behavior settings' },
+      { name: 'dimensions', type: 'Signal<Required<GridLayoutDimensions>>', description: 'Reactive header, splitter, and min-size metrics' },
+      { name: 'maximizedStackId', type: 'Signal<string | null>', description: 'Currently maximized stack ID or null' },
+      { name: 'selectedItemId', type: 'Signal<string | null>', description: 'Currently selected item or stack ID' },
+      { name: 'isDragging', type: 'Signal<boolean>', description: 'True while a tab, stack, or external widget is being dragged' },
+      { name: 'isResizingSplitter', type: 'Signal<boolean>', description: 'True while a splitter divider is being dragged' },
+      { name: 'isMaximized', type: 'ReadonlySignal<boolean>', description: 'Computed signal indicating whether any stack is maximized' },
+      { name: 'panelCount', type: 'ReadonlySignal<number>', description: 'Computed total number of mounted component panels' },
+      { name: 'stackCount', type: 'ReadonlySignal<number>', description: 'Computed total number of tab stacks' },
+      { name: 'layoutConfig', type: 'ReadonlySignal<GridLayoutConfig>', description: 'Computed live serialized GridLayoutConfig' }
+    ],
+    methods: [
+      { name: 'registerComponent', signature: 'registerComponent(name: string, factory: GridComponentFactory): void', description: 'Registers a factory for componentName panels' },
+      { name: 'loadLayout', signature: 'loadLayout(config: GridLayoutConfig): void', description: 'Normalizes and mounts a full layout configuration tree' },
+      { name: 'toConfig', signature: 'toConfig(): GridLayoutConfig', description: 'Serializes the current layout tree and settings' },
+      { name: 'minifyConfig', signature: 'static minifyConfig(config: GridLayoutConfig): Record<string, unknown>', description: 'Compresses a GridLayoutConfig losslessly for compact persistence' },
+      { name: 'unminifyConfig', signature: 'static unminifyConfig(minified: Record<string, unknown>): GridLayoutConfig', description: 'Restores a minified layout payload back to GridLayoutConfig' },
+      { name: 'addItem', signature: 'addItem(itemConfig: GridItemConfig, targetParentId?: string, index?: number): GridLayoutNode | null', description: 'Adds a panel or container dynamically' },
+      { name: 'removeItem', signature: 'removeItem(itemId: string): boolean', description: 'Removes an item and prunes empty wrappers' },
+      { name: 'moveItem', signature: 'moveItem(itemId: string, target: GridDropTarget): boolean', description: 'Moves a tab or stack to a resolved drop target zone' },
+      { name: 'toggleMaximize', signature: 'toggleMaximize(stackId?: string): void', description: 'Maximizes or restores a stack' },
+      { name: 'popoutItem', signature: 'popoutItem(itemId: string, mode?: GridPopoutMode): boolean', description: 'Detaches a live panel into an in-app floating window or browser popout' },
+      { name: 'popinItem', signature: 'popinItem(popoutId: string): boolean', description: 'Docks a popped-out panel back into the workspace preserving live DOM' },
+      { name: 'createDragSource', signature: 'createDragSource(element: HTMLElement, configOrFactory: GridItemConfig | (() => GridItemConfig)): { destroy: () => void }', description: 'Turns any external element into a Purity drag() source targeting <grid-layout>' }
+    ],
+    events: [
+      { name: 'onStateChanged / onItemCreated / onItemDestroyed / onActiveItemChanged / onSelectionChanged / onMaximiseChanged / onPopout / onPopin', description: 'Reactive signals, callback hooks, and GridLayoutHubService pub-sub channels (zero native CustomEvents)' }
+    ],
+    slots: [
+      { name: 'default', description: 'Optional declarative [data-grid-panel] child elements ingested automatically on init' }
+    ],
+    htmlExample: `<!-- Declarative zero-JS panels -->
+<grid-layout id="workspace" has-headers reorder-enabled selection-enabled>
+  <div data-grid-panel data-title="Explorer" data-width="30">Files</div>
+  <div data-grid-panel data-title="Editor" data-width="70">Workspace</div>
+</grid-layout>`,
+    typescriptExample: `import { Component, ViewChild } from '@purity/core';
+import '@components/grid-layout/grid-layout.component';
+import { GridLayoutComponent } from '@components/grid-layout/grid-layout.component';
+
+@Component({ selector: 'ide-workspace', templateUrl: './ide-workspace.html' })
+export class IdeWorkspaceComponent {
+  @ViewChild('#workspace')
+  private grid?: GridLayoutComponent | null;
+
+  protected onInit(): void {
+    this.grid?.registerComponent('notes', (container, state) => {
+      const area = document.createElement('textarea');
+      area.value = String(state.text ?? '');
+      area.oninput = () => container.extendState({ text: area.value });
+      return area;
+    });
+
+    this.grid?.loadLayout({
+      settings: { reorderEnabled: true, selectionEnabled: true, showPopoutIcon: true },
+      content: [
+        {
+          type: 'row',
+          content: [
+            { type: 'component', componentName: 'notes', title: 'Scratchpad', width: 40 },
+            { type: 'component', componentTag: 'analogue-clock', title: 'Clock', width: 60 }
+          ]
+        }
+      ]
+    });
+  }
+}`
   }
 ];

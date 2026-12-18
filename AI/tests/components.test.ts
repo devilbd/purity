@@ -52,4 +52,21 @@ describe('purity component lookup and list tools', () => {
     expect('selector' in partial).toBe(true);
     expect((partial as ComponentMetadata).selector).toBe('slider-component');
   });
+
+  it('should lookup grid-layout by selector and list it under layout category', async () => {
+    const exact = await handleLookupComponent({ query: 'grid-layout' });
+    expect('selector' in exact).toBe(true);
+    const meta = exact as ComponentMetadata;
+    expect(meta.name).toBe('GridLayoutComponent');
+    expect(meta.selector).toBe('grid-layout');
+    expect(meta.signals.some(s => s.name === 'root')).toBe(true);
+    expect(meta.signals.some(s => s.name === 'panelCount')).toBe(true);
+    expect(meta.methods.some(m => m.name === 'loadLayout')).toBe(true);
+    expect(meta.methods.some(m => m.name === 'createDragSource')).toBe(true);
+    expect(meta.methods.some(m => m.name === 'minifyConfig')).toBe(true);
+    expect(meta.htmlExample).toContain('<grid-layout');
+
+    const layouts = await handleListComponents({ category: 'layout' });
+    expect(layouts.components.some(c => c.selector === 'grid-layout')).toBe(true);
+  });
 });
