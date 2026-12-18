@@ -169,4 +169,32 @@ describe('IntroComponent & Intro Sample Snippets', () => {
     it('should handle onGoToMcpSetup without error', () => {
         expect(() => introComponent.onGoToMcpSetup()).not.toThrow();
     });
+
+    it('should retrieve slider sample snippet and render Section 33 in intro template', () => {
+        const snippet = getIntroSampleSnippet('slider');
+        expect(snippet).toBeDefined();
+        expect(snippet?.id).toBe('slider');
+        expect(snippet?.title).toContain('Slider & Progressbar');
+        expect(snippet?.ts).toContain('SliderComponent');
+        expect(snippet?.html).toContain('<slider-component');
+        expect(snippet?.scss).toBeDefined();
+        expect(snippet?.spec).toBeDefined();
+        expect(INTRO_SAMPLE_SNIPPETS['slider']).toBeDefined();
+
+        const mockPlayground = document.createElement('playground-view') as any;
+        mockPlayground.loadSnippet = vi.fn();
+        document.body.appendChild(mockPlayground);
+
+        try {
+            introComponent.onLoadSample('slider');
+            expect(mockPlayground.loadSnippet).toHaveBeenCalledWith(
+                expect.objectContaining({ id: 'slider' }),
+            );
+        } finally {
+            document.body.removeChild(mockPlayground);
+        }
+
+        expect(element.textContent).toContain('<slider-component>');
+        expect(element.textContent).toContain('33. 🎚️ Slider & Progressbar Component');
+    });
 });

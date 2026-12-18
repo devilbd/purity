@@ -4,6 +4,7 @@ export interface IntroSampleSnippet {
     ts: string;
     html: string;
     scss: string;
+    spec?: string;
 }
 
 export const INTRO_SAMPLE_SNIPPETS: Record<string, IntroSampleSnippet> = {
@@ -3624,6 +3625,189 @@ export class PlaygroundDemoComponent {
         white-space: pre-wrap;
     }
 }`,
+    },
+    // 33. Slider & Progressbar Component
+    slider: {
+        id: 'slider',
+        title: '🎚️ Slider & Progressbar Component (<slider-component>)',
+        ts: `import { Component, ViewChild, signal } from '@purity/core';
+import { SliderComponent } from '@components/slider/slider.component';
+
+@Component({
+    selector: 'playground-demo',
+    templateUrl: './template.html',
+})
+export class PlaygroundDemoComponent {
+    @ViewChild('#pg-volume')
+    private volumeSlider?: SliderComponent | null;
+
+    @ViewChild('#pg-range')
+    private rangeSlider?: SliderComponent | null;
+
+    @ViewChild('#pg-progress')
+    private progressBar?: SliderComponent | null;
+
+    lastAction = signal<string>('Ready. Drag handles or use controls.');
+
+    get volume(): number {
+        return this.volumeSlider?.value() ?? 65;
+    }
+
+    get rangeReadout(): string {
+        const s = this.rangeSlider?.startValue() ?? 200;
+        const e = this.rangeSlider?.endValue() ?? 750;
+        return \`$\${s} - $\${e}\`;
+    }
+
+    get progressValue(): number {
+        return this.progressBar?.value() ?? 72;
+    }
+
+    stepVolumeUp() {
+        this.volumeSlider?.stepUp();
+        this.lastAction.set(\`Volume → \${this.volume}%\`);
+    }
+
+    stepVolumeDown() {
+        this.volumeSlider?.stepDown();
+        this.lastAction.set(\`Volume → \${this.volume}%\`);
+    }
+
+    advanceProgress() {
+        const next = Math.min(100, (this.progressBar?.value() ?? 72) + 10);
+        this.progressBar?.set(next);
+        this.lastAction.set(\`Progress → \${next}%\`);
+    }
+
+    resetAll() {
+        this.volumeSlider?.reset();
+        this.rangeSlider?.reset();
+        this.progressBar?.set(72);
+        this.lastAction.set('Reset all sliders');
+    }
+}`,
+        html: `<div class="sample-card window">
+    <h3>🎚️ Slider &amp; Progressbar</h3>
+    <p>Adwaita single slider, two-sided range slider with merged tooltips, and animated progressbar.</p>
+
+    <div class="slider-group">
+        <slider-component
+            id="pg-volume"
+            label="Master Volume"
+            min="0"
+            max="100"
+            steps="5"
+            value="65"
+            tooltips="active"
+            show-value
+        ></slider-component>
+
+        <slider-component
+            id="pg-range"
+            label="Price Range ($)"
+            range
+            min="0"
+            max="1000"
+            steps="25"
+            start-value="200"
+            end-value="750"
+            margin="50"
+            behaviours="tap,drag"
+            tooltips="true"
+            merge-tooltips
+            show-value
+        ></slider-component>
+
+        <slider-component
+            id="pg-progress"
+            variant="progress"
+            label="Uploading Bundle"
+            min="0"
+            max="100"
+            value="72"
+            tone="success"
+            show-value
+        ></slider-component>
+    </div>
+
+    <div class="actions-row">
+        <button type="button" class="button-secondary" onclick="stepVolumeDown()">➖ Vol -5</button>
+        <button type="button" class="button-primary" onclick="stepVolumeUp()">➕ Vol +5</button>
+        <button type="button" class="button-secondary" onclick="advanceProgress()">⚡ +10% Progress</button>
+        <button type="button" class="button-secondary" onclick="resetAll()">↺ Reset</button>
+    </div>
+
+    <div class="telemetry-row">
+        <span>Vol: <strong>{{volume}}%</strong></span>
+        <span>Range: <strong>{{rangeReadout}}</strong></span>
+        <span>Progress: <strong>{{progressValue}}%</strong></span>
+        <span class="action-note">{{lastAction()}}</span>
+    </div>
+</div>`,
+        scss: `@use '@styles' as *;
+
+.sample-card {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    padding: 24px;
+    background: var(--gnome-surface);
+    border: 1px solid var(--gnome-border);
+    border-radius: var(--radius-window, 16px);
+    -webkit-backdrop-filter: var(--blur-effect);
+    backdrop-filter: var(--blur-effect);
+    box-shadow: var(--shadow-popup);
+    color: var(--text-main);
+
+    h3 { margin: 0; color: var(--text-main); font-size: 1.25rem; }
+    p { margin: 0; color: var(--text-secondary); font-size: 13px; }
+
+    .slider-group {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+        padding: 16px;
+        background: var(--gnome-card);
+        border: 1px solid var(--gnome-border-subtle);
+        border-radius: var(--radius-card, 12px);
+    }
+
+    .actions-row {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+
+    .telemetry-row {
+        display: flex;
+        gap: 14px;
+        flex-wrap: wrap;
+        font-size: 12.5px;
+        color: var(--text-secondary);
+        strong { color: var(--accent); }
+        .action-note { margin-left: auto; font-style: italic; }
+    }
+}`,
+        spec: `import { describe, it, expect, beforeEach } from 'vitest';
+
+describe('Slider & Progressbar Playground Spec', () => {
+    let component: PlaygroundDemoComponent;
+
+    beforeEach(() => {
+        component = new PlaygroundDemoComponent();
+    });
+
+    it('should initialize with default volume, range, and progress', () => {
+        expect(component.volume).toBe(65);
+        expect(component.rangeReadout).toBe('$200 - $750');
+        expect(component.progressValue).toBe(72);
+    });
+
+    it('should update lastAction on resetAll()', () => {
+        component.resetAll();
+        expect(component.lastAction()).toBe('Reset all sliders');
+    });
+});`,
     },
 };
 

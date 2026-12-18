@@ -327,5 +327,146 @@ export class AppRoot {}`
 
 @Component({ selector: 'clock-dashboard' })
 export class ClockDashboard {}`
+  },
+  {
+    name: 'SliderComponent',
+    selector: 'slider-component',
+    description: 'Custom Adwaita slider, two-sided/multi-handle range, and animated progressbar built on fine-grained signals, pointer capture, non-linear scales, merged tooltips, and clickable pips.',
+    category: 'form',
+    inputs: [
+      { name: 'label', type: 'string', description: 'Optional header label text (also supports <slot> projection)', default: '""' },
+      { name: 'value', type: 'number', description: 'Primary handle value or progressbar fill value', default: '0' },
+      { name: 'values', type: 'number[] | string', description: 'Multi-handle values array or comma/JSON string (e.g. "20,80")', default: '[0]' },
+      { name: 'start-value', type: 'number', description: 'Lower handle value in range mode', default: '0' },
+      { name: 'end-value', type: 'number', description: 'Upper handle value in range mode', default: '100' },
+      { name: 'min', type: 'number', description: 'Minimum domain value', default: '0' },
+      { name: 'max', type: 'number', description: 'Maximum domain value', default: '100' },
+      { name: 'step', type: 'number', description: 'Step increment (aliased as steps)', default: '1' },
+      { name: 'steps', type: 'number', description: 'Alias for step increment', default: '1' },
+      { name: 'range', type: 'boolean | string', description: 'Enables two-sided range slider mode', default: 'false' },
+      { name: 'variant', type: '"slider" | "range" | "progress"', description: 'Component mode: interactive slider, range, or read-only progressbar', default: '"slider"' },
+      { name: 'orientation', type: '"horizontal" | "vertical"', description: 'Track orientation axis', default: '"horizontal"' },
+      { name: 'direction', type: '"ltr" | "rtl"', description: 'Track direction', default: '"ltr"' },
+      { name: 'tone', type: '"accent" | "success" | "warn" | "error" | "info"', description: 'Semantic Adwaita color tone', default: '"accent"' },
+      { name: 'handle-shape', type: '"round" | "pill" | "square"', description: 'Thumb handle geometry shape', default: '"round"' },
+      { name: 'tooltips', type: 'boolean | "active" | SliderFormat | Array<boolean | "active" | SliderFormat>', description: 'Tooltip visibility mode (false, true, "active", formatter, or per-handle array)', default: 'false' },
+      { name: 'merge-tooltips', type: 'boolean | string', description: 'Merges adjacent handle tooltips within mergeThreshold%', default: 'false' },
+      { name: 'show-value', type: 'boolean | string', description: 'Displays formatted header readout pill', default: 'false' },
+      { name: 'clickable-pips', type: 'boolean | string', description: 'Enables snapping nearest handle when clicking scale pips', default: 'false' },
+      { name: 'vertical-pips', type: 'boolean | string', description: 'Rotates pip labels vertically', default: 'false' },
+      { name: 'indeterminate', type: 'boolean | string', description: 'Enables continuous indeterminate animation in progress variant', default: 'false' },
+      { name: 'disabled', type: 'boolean | string', description: 'Disables all slider interactions', default: 'false' },
+      { name: 'readonly', type: 'boolean | string', description: 'Prevents pointer/keyboard edits while keeping visual styling', default: 'false' },
+      { name: 'connect', type: 'boolean | "lower" | "upper" | boolean[] | string', description: 'Controls which track segments are filled', default: '"lower"' },
+      { name: 'animate', type: 'boolean | string', description: 'Enables smooth transitions when values change programmatically', default: 'true' }
+    ],
+    signals: [
+      { name: 'label', type: 'Signal<string>', description: 'Header label text signal' },
+      { name: 'value', type: 'Signal<number>', description: 'Primary handle numeric value signal' },
+      { name: 'values', type: 'Signal<number[]>', description: 'Array of all handle values' },
+      { name: 'startValue', type: 'Signal<number>', description: 'First handle value in range mode' },
+      { name: 'endValue', type: 'Signal<number>', description: 'Last handle value in range mode' },
+      { name: 'min', type: 'Signal<number>', description: 'Domain minimum signal' },
+      { name: 'max', type: 'Signal<number>', description: 'Domain maximum signal' },
+      { name: 'step', type: 'Signal<number>', description: 'Step increment signal' },
+      { name: 'steps', type: 'Signal<number>', description: 'Alias pointing to the step signal' },
+      { name: 'range', type: 'Signal<boolean>', description: 'Two-sided range mode toggle signal' },
+      { name: 'variant', type: 'Signal<SliderVariant>', description: 'Active component variant ("slider" | "range" | "progress")' },
+      { name: 'orientation', type: 'Signal<SliderOrientation>', description: 'Track orientation signal' },
+      { name: 'direction', type: 'Signal<SliderDirection>', description: 'Track reading direction signal' },
+      { name: 'disabled', type: 'Signal<boolean>', description: 'Full disabled state signal' },
+      { name: 'readonly', type: 'Signal<boolean>', description: 'Readonly state signal' },
+      { name: 'tone', type: 'Signal<SliderTone>', description: 'Semantic tone signal' },
+      { name: 'handleShape', type: 'Signal<SliderHandleShape>', description: 'Handle shape signal' },
+      { name: 'showValue', type: 'Signal<boolean>', description: 'Header readout visibility signal' },
+      { name: 'tooltips', type: 'Signal<SliderTooltipOption>', description: 'Tooltip visibility/formatter option signal' },
+      { name: 'mergeTooltips', type: 'Signal<boolean>', description: 'Tooltip cluster merging toggle signal' },
+      { name: 'pips', type: 'Signal<SliderPipsConfig | null>', description: 'Scale pip configuration signal' },
+      { name: 'indeterminate', type: 'Signal<boolean>', description: 'Progressbar indeterminate state signal' },
+      { name: 'isDragging', type: 'Signal<boolean>', description: 'True while pointer drag is active' },
+      { name: 'activeHandleIndex', type: 'Signal<number | null>', description: 'Currently dragged or focused handle index' },
+      { name: 'percentages', type: 'ReadonlySignal<number[]>', description: 'Computed track percentages [0..100] per handle' },
+      { name: 'formattedValue', type: 'ReadonlySignal<string>', description: 'Computed formatted string for primary handle' },
+      { name: 'formattedValues', type: 'ReadonlySignal<string[]>', description: 'Computed formatted strings for all handles' },
+      { name: 'isProgressMode', type: 'ReadonlySignal<boolean>', description: 'Computed true when variant() === "progress"' },
+      { name: 'isRangeMode', type: 'ReadonlySignal<boolean>', description: 'Computed true when variant() === "range" or range() === true' }
+    ],
+    methods: [
+      { name: 'set', signature: 'set(valueOrValues: number | string | Array<number | string>, fireEvents?: boolean): void', description: 'Sets slider value(s) with clamping and snapping' },
+      { name: 'setHandle', signature: 'setHandle(index: number, value: number | string, fireEvents?: boolean): void', description: 'Moves a specific handle respecting margin, limit, and padding' },
+      { name: 'get', signature: 'get(): string | string[]', description: 'Returns formatted value or array of formatted values' },
+      { name: 'getRaw', signature: 'getRaw(): number | number[]', description: 'Returns raw numeric value or array of values' },
+      { name: 'getSteps', signature: 'getSteps(): Array<[number | null, number | null]>', description: 'Returns [downStep, upStep] deltas for each handle' },
+      { name: 'reset', signature: 'reset(fireEvents?: boolean): void', description: 'Resets handles back to initial mounted values' },
+      { name: 'disable', signature: 'disable(handleIndex?: number): void', description: 'Disables entire slider or a specific handle index' },
+      { name: 'enable', signature: 'enable(handleIndex?: number): void', description: 'Enables entire slider or a specific handle index' },
+      { name: 'stepUp', signature: 'stepUp(handleIndex?: number, multiplier?: number): void', description: 'Increments target handle by step * multiplier' },
+      { name: 'stepDown', signature: 'stepDown(handleIndex?: number, multiplier?: number): void', description: 'Decrements target handle by step * multiplier' }
+    ],
+    events: [
+      { name: 'onStart / onSlide / onUpdate / onChange / onEnd', description: 'Optional callback hooks receiving SliderChangePayload alongside reactive signals (zero native DOM CustomEvents)' }
+    ],
+    slots: [
+      { name: 'default', description: 'Slotted header label fallback rendered inside .slider-label-slot' }
+    ],
+    htmlExample: `<!-- 1. Single Slider -->
+<slider-component
+  id="volume-slider"
+  label="Master Volume"
+  min="0"
+  max="100"
+  steps="5"
+  value="65"
+  tooltips="active"
+  show-value
+></slider-component>
+
+<!-- 2. Two-Sided Range Slider with Merged Tooltips -->
+<slider-component
+  label="Price Range"
+  range
+  min="0"
+  max="1000"
+  steps="25"
+  start-value="200"
+  end-value="750"
+  margin="50"
+  tooltips="true"
+  merge-tooltips
+  show-value
+></slider-component>
+
+<!-- 3. Progressbar Variant -->
+<slider-component
+  variant="progress"
+  label="Uploading Bundle"
+  value="72"
+  tone="success"
+  show-value
+></slider-component>`,
+    typescriptExample: `import { Component, ViewChild, effect, signal } from '@purity/core';
+import '@components/slider/slider.component';
+import type { SliderComponent } from '@components/slider/slider.component';
+
+@Component({ selector: 'audio-mixer', templateUrl: './audio-mixer.component.html' })
+export class AudioMixerComponent {
+  @ViewChild('#volume-slider')
+  private volumeSlider?: SliderComponent | null;
+
+  public currentVolume = signal<number>(65);
+
+  protected onInit(): void {
+    effect(() => {
+      const val = this.volumeSlider?.value();
+      if (val !== undefined) {
+        this.currentVolume.set(val);
+      }
+    });
+  }
+
+  public boostVolume(): void {
+    this.volumeSlider?.stepUp();
+  }
+}`
   }
 ];

@@ -33,6 +33,8 @@ import '@components/switch-button/switch-button.component';
 import { SwitchButtonComponent } from '@components/switch-button/switch-button.component';
 import '@components/expander/expander.component';
 import { ExpanderComponent } from '@components/expander/expander.component';
+import '@components/slider/slider.component';
+import { SliderComponent } from '@components/slider/slider.component';
 
 // Standalone Widgets
 import '@widgets/analogue-clock/analogue-clock.component';
@@ -706,6 +708,7 @@ export class PlaygroundComponent {
             PopoverComponent,
             SwitchButtonComponent,
             ExpanderComponent,
+            SliderComponent,
         };
     }
 

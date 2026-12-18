@@ -75,6 +75,7 @@
                     <p class="pkg-desc">Rich Adwaita glassmorphic UI components, standalone widgets, directives, composable behaviors, theme persistence, and KDE Plasma Breeze vector cursors crafted specifically for Purity applications.</p>
                     <div class="pkg-tags">
                         <span class="pkg-tag">&lt;switch-button&gt;</span>
+                        <span class="pkg-tag">&lt;slider-component&gt;</span>
                         <span class="pkg-tag">&lt;modal-view&gt;</span>
                         <span class="pkg-tag">&lt;dropdown&gt;</span>
                         <span class="pkg-tag">&lt;date-time-picker&gt;</span>
@@ -1782,6 +1783,75 @@ customResizer.<span class="fn">destroy</span>();</code></pre>
 
     <span class="fn">onSelect</span>(item: <span class="typ">string</span>) {
         <span class="kw">this</span>.selected.<span class="fn">set</span>(item);
+    }
+}</code></pre>
+        </div>
+
+        <!-- 33. Slider & Progressbar Component -->
+        <div class="intro-sample-card">
+            <div class="sample-header">
+                <div class="sample-title-box">
+                    <h4>33. 🎚️ Slider &amp; Progressbar Component (<code>&lt;slider-component&gt;</code> / <code>SliderComponent</code>)</h4>
+                    <p>Native Adwaita slider, two-sided range, and animated progressbar built on fine-grained signals, pointer capture, non-linear scales, merged tooltips, and clickable pips:</p>
+                </div>
+                <button
+                    type="button"
+                    class="sample-edit-btn"
+                    title="Load and edit this sample in the interactive playground"
+                    onclick="onLoadSample('slider')"
+                >
+                    🎮 Edit in Playground
+                </button>
+            </div>
+            <pre data-no-bind><code><span class="cmt">&lt;!-- 1. Single Slider with label, steps, value &amp; active tooltip --&gt;</span>
+<span class="tag">&lt;slider-component</span>
+    <span class="attr">id</span>=<span class="str">"volume-slider"</span>
+    <span class="attr">label</span>=<span class="str">"Master Volume"</span>
+    <span class="attr">min</span>=<span class="str">"0"</span>
+    <span class="attr">max</span>=<span class="str">"100"</span>
+    <span class="attr">steps</span>=<span class="str">"5"</span>
+    <span class="attr">value</span>=<span class="str">"65"</span>
+    <span class="attr">tooltips</span>=<span class="str">"active"</span>
+    <span class="attr">show-value</span>
+<span class="tag">&gt;&lt;/slider-component&gt;</span>
+
+<span class="cmt">&lt;!-- 2. Two-Sided Range Slider with margin &amp; merged tooltips --&gt;</span>
+<span class="tag">&lt;slider-component</span>
+    <span class="attr">label</span>=<span class="str">"Price Range"</span>
+    <span class="attr">range</span>
+    <span class="attr">min</span>=<span class="str">"0"</span>
+    <span class="attr">max</span>=<span class="str">"1000"</span>
+    <span class="attr">steps</span>=<span class="str">"25"</span>
+    <span class="attr">start-value</span>=<span class="str">"200"</span>
+    <span class="attr">end-value</span>=<span class="str">"750"</span>
+    <span class="attr">margin</span>=<span class="str">"50"</span>
+    <span class="attr">tooltips</span>=<span class="str">"true"</span>
+    <span class="attr">merge-tooltips</span>
+    <span class="attr">show-value</span>
+<span class="tag">&gt;&lt;/slider-component&gt;</span>
+
+<span class="cmt">&lt;!-- 3. Progressbar Variant --&gt;</span>
+<span class="tag">&lt;slider-component</span>
+    <span class="attr">variant</span>=<span class="str">"progress"</span>
+    <span class="attr">label</span>=<span class="str">"Uploading Bundle"</span>
+    <span class="attr">value</span>=<span class="str">"72"</span>
+    <span class="attr">tone</span>=<span class="str">"success"</span>
+    <span class="attr">show-value</span>
+<span class="tag">&gt;&lt;/slider-component&gt;</span>
+
+<span class="cmt">// 4. Component Class: @ViewChild &amp; Signal Control</span>
+<span class="kw">import</span> { <span class="fn">Component</span>, <span class="fn">ViewChild</span> } <span class="kw">from</span> <span class="str">'@purity/core'</span>;
+<span class="kw">import</span> <span class="str">'@components/slider/slider.component'</span>;
+<span class="kw">import type</span> { <span class="typ">SliderComponent</span> } <span class="kw">from</span> <span class="str">'@components/slider/slider.component'</span>;
+
+<span class="dec">@Component</span>({ selector: <span class="str">'audio-mixer'</span>, templateUrl: <span class="str">'./audio-mixer.html'</span> })
+<span class="kw">export class</span> <span class="typ">AudioMixerComponent</span> {
+    <span class="dec">@ViewChild</span>(<span class="str">'#volume-slider'</span>)
+    <span class="kw">private</span> volumeSlider?: <span class="typ">SliderComponent</span> | <span class="kw">null</span>;
+
+    <span class="fn">boost</span>() {
+        <span class="kw">this</span>.volumeSlider?.<span class="fn">stepUp</span>();
+        console.<span class="fn">log</span>(<span class="str">'Volume:'</span>, <span class="kw">this</span>.volumeSlider?.value());
     }
 }</code></pre>
         </div>

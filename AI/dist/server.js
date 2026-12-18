@@ -10,7 +10,7 @@ import { registerPrompts } from './prompts/index.js';
 export function createPurityMcpServer() {
     const server = new McpServer({
         name: 'purity-mcp',
-        version: '2.1.1',
+        version: '2.1.2',
     });
     // Tool 1: purity_scaffold
     server.tool('purity_scaffold', 'Scaffolds production-ready Purity framework artifacts (components, services, pipes, directives, validators, interceptors, behaviors, pages) with 100% adherence to Adwaita design system and Vitest unit tests', scaffoldSchema, async (params) => {
@@ -65,7 +65,7 @@ export function createPurityMcpServer() {
         };
     });
     // Tool 5: purity_lookup_component
-    server.tool('purity_lookup_component', 'Looks up reusable UI Web Components and widgets in Purity (switch-button, modal-view, expander, popover, date-time-picker, loader, navigation-menu, profile-avatar, radial-context-menu, analogue-clock) with signatures, methods, signals, and copy-paste examples', lookupComponentSchema, async (params) => {
+    server.tool('purity_lookup_component', 'Looks up reusable UI Web Components and widgets in Purity (switch-button, slider-component, modal-view, expander, popover, date-time-picker, loader, navigation-menu, profile-avatar, radial-context-menu, analogue-clock) with signatures, methods, signals, and copy-paste examples', lookupComponentSchema, async (params) => {
         const result = await handleLookupComponent(params);
         return {
             content: [

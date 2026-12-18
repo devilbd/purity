@@ -130,4 +130,28 @@ describe('PlaygroundComponent - Preset Persistence & Uniqueness', () => {
 
         expect(playground.allPresets).toEqual(prevPresets);
     });
+
+    it('should register the built-in slider preset and protect it from override/delete', async () => {
+        const sliderPreset = PLAYGROUND_PRESETS.find((p) => p.id === 'slider');
+        expect(sliderPreset).toBeDefined();
+        expect(sliderPreset?.name).toBe('🎚️ Slider & Progressbar');
+        expect(sliderPreset?.ts).toContain('SliderComponent');
+        expect(sliderPreset?.html).toContain('<slider-component');
+        expect(sliderPreset?.spec).toBeDefined();
+
+        playground.onPresetSelect('slider');
+        expect(playground.selectedPresetId()).toBe('slider');
+        expect(playground.isCustomSelected).toBe(false);
+
+        const prevCount = playground.savedPresets().length;
+        promptMock.mockReturnValue('slider');
+        playground.onSaveSnippet();
+        expect(playground.savedPresets().length).toBe(prevCount);
+
+        await playground.runTests();
+        const results = playground.testResults();
+        expect(results).not.toBeNull();
+        expect(results?.status).toBe('passed');
+        expect(results?.passedCount).toBeGreaterThanOrEqual(3);
+    });
 });

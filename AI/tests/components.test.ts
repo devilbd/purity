@@ -30,5 +30,26 @@ describe('purity component lookup and list tools', () => {
 
     const forms = await handleListComponents({ category: 'form' });
     expect(forms.components.some(c => c.selector === 'switch-button')).toBe(true);
+    expect(forms.components.some(c => c.selector === 'slider-component')).toBe(true);
+  });
+
+  it('should lookup slider-component by exact selector and partial keyword', async () => {
+    const exact = await handleLookupComponent({ query: 'slider-component' });
+    expect('selector' in exact).toBe(true);
+    const meta = exact as ComponentMetadata;
+    expect(meta.name).toBe('SliderComponent');
+    expect(meta.selector).toBe('slider-component');
+    expect(meta.signals.some(s => s.name === 'value')).toBe(true);
+    expect(meta.signals.some(s => s.name === 'steps')).toBe(true);
+    expect(meta.signals.some(s => s.name === 'label')).toBe(true);
+    expect(meta.signals.some(s => s.name === 'range')).toBe(true);
+    expect(meta.methods.some(m => m.name === 'set')).toBe(true);
+    expect(meta.methods.some(m => m.name === 'stepUp')).toBe(true);
+    expect(meta.methods.some(m => m.name === 'getSteps')).toBe(true);
+    expect(meta.htmlExample).toContain('<slider-component');
+
+    const partial = await handleLookupComponent({ query: 'slider' });
+    expect('selector' in partial).toBe(true);
+    expect((partial as ComponentMetadata).selector).toBe('slider-component');
   });
 });
