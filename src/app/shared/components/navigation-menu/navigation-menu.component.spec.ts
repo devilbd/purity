@@ -149,4 +149,25 @@ describe('NavigationMenuComponent', () => {
 
         demoWindow.remove();
     });
+
+    it('should navigate to slider-sample and auto-expand demo container', () => {
+        const demoWindow = document.createElement('div');
+        demoWindow.id = 'demo-window';
+        demoWindow.className = 'demo-hidden';
+        document.body.appendChild(demoWindow);
+
+        const sliderTarget = document.createElement('div');
+        sliderTarget.id = 'slider-sample';
+        demoWindow.appendChild(sliderTarget);
+
+        navMenu.handleNavigate({
+            name: 'Slider & Progress',
+            data: { hash: '#slider-sample' },
+        });
+
+        expect(demoWindow.classList.contains('demo-visible')).toBe(true);
+        expect(demoWindow.classList.contains('demo-hidden')).toBe(false);
+
+        demoWindow.remove();
+    });
 });

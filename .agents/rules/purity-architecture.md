@@ -35,3 +35,13 @@
 - Custom Elements: `kebab-case` (`custom-component`, `date-time-picker`).
 - Signals / Methods: `camelCase` (`currentUser`, `onInit()`).
 - CSS Classes: `kebab-case` (`.button-primary`, `.is-valid`).
+
+## 6. New Component Integration Checklist
+When creating any new reusable UI component, widget, directive, or behavior, load and follow `.agents/skills/new-purity-component/SKILL.md`. Every new UI component must be wired into:
+1. Component + tests + Dark/Light theme tokens (`_theme-dark.scss`, `_theme-light.scss`, `_ui.scss`, `src/ui.ts`).
+2. Live Demo (`src/app/pages/<name>-sample/`, `demo.component.ts/.html/.scss`).
+3. Floating Radial Navigation Menu (`navigation-menu.component.ts` + `navigation-menu.component.spec.ts`).
+4. Intro documentation (`intro.component.html`, `intro-sample-snippets.ts`, `intro.component.spec.ts`).
+5. Interactive Playground (`playground.component.ts` sandbox scope, `playground-presets.ts` preset + in-browser tests, `playground.component.spec.ts`).
+6. Official Purity MCP Server (`AI/src/data/component-catalog.ts`, `AI/src/server.ts`, `AI/tests/components.test.ts`, `AI/README.md`, rebuilt `AI/dist/`).
+7. Repository Markdown Docs (`README.md`, `GEMINI.md`, `AGENTS.md`).
